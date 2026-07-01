@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>X-HUB — Касса для онлайн-бизнеса. Рубли входят, USDT выходит.</title>
+<meta name="description" content="Касса для онлайн-бизнеса: ₽ по СБП на входе, USDT на выходе. Курс и комиссия — на экране до каждой транзакции. Интеграция за рабочий день после договора." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.0.42/dist/lenis.min.js"></script>
+<style>
+  :root {
+    --bg: #0A0A0B;
+    --surface: #131317;
+    --surface-2: #1A1A1F;
+    --surface-3: #222228;
+    --line: #26262C;
+    --line-2: #34343C;
+    --ink: #F2F2F0;
+    --ink-2: #D6D6D4;
+    --mute: #7A7A7F;
+    --mute-2: #48484E;
+    --accent: #C6FF5A;
+    --accent-dim: #8FB840;
+    --accent-glow: rgba(198, 255, 90, 0.18);
+    --signal-red: #FF5A50;
+    --signal-green: #5AFFA0;
+    --mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: auto; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    cursor: default;
+  }
+  .mono { font-family: var(--mono); font-feature-settings: "tnum" 1, "zero" 1; }
+  .accent { color: var(--accent); }
+  .mute { color: var(--mute); }
+  .up { color: var(--signal-green); }
+  .down { color: var(--signal-red); }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  /* ==================== PRE-HERO META TICKER ==================== */
+  .pre-hero {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 30px; background: #060607;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden; z-index: 100;
+    display: flex; align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .pre-hero-track {
+    display: flex; gap: 56px; white-space: nowrap;
+    animation: scroll-ticker 75s linear infinite;
+    padding-left: 100%;
+  }
+  @keyframes scroll-ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+  .pre-hero-item { display: inline-flex; gap: 8px; color: var(--mute); }
+  .pre-hero-item strong { color: var(--ink); font-weight: 500; }
+  .pre-hero-item .pulse {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); margin-right: 6px;
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+  .pre-hero-item .tag-accent { color: var(--accent); }
+  .pre-hero-item .delim { color: var(--mute-2); margin: 0 2px; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ==================== NAV ==================== */
+  nav {
+    position: fixed; top: 30px; left: 0; right: 0;
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(10, 10, 11, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+    z-index: 90;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-weight: 600;
+    font-size: 13px; letter-spacing: 0.06em;
+  }
+  .brand-dot {
+    width: 8px; height: 8px; background: var(--accent);
+    border-radius: 2px;
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .nav-links { display: flex; gap: 28px; font-size: 13px; }
+  .nav-links a {
+    color: var(--mute); transition: color .15s;
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em;
+  }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-right { display: flex; gap: 10px; align-items: center; }
+  .nav-cta-secondary {
+    padding: 8px 14px;
+    border: 1px solid var(--line-2);
+    font-family: var(--mono); font-size: 12px;
+    color: var(--ink); transition: all .2s;
+  }
+  .nav-cta-secondary:hover { border-color: var(--ink); }
+  .nav-cta-primary {
+    padding: 8px 14px;
+    background: var(--accent);
+    font-family: var(--mono); font-size: 12px;
+    color: var(--bg); font-weight: 600;
+    transition: all .2s; border: 1px solid var(--accent);
+  }
+  .nav-cta-primary:hover { background: transparent; color: var(--accent); }
+
+  /* ==================== LAYOUT ==================== */
+  main {
+    padding-top: 90px;
+    max-width: 1440px; margin: 0 auto;
+    padding-left: 32px; padding-right: 32px;
+  }
+
+  /* ==================== HERO ==================== */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 48px;
+    padding-top: 56px;
+    padding-bottom: 72px;
+    min-height: calc(100vh - 90px);
+  }
+  .hero-left { padding-top: 20px; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+  .hero-tag .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+  h1.hero-h1 {
+    font-family: var(--sans);
+    font-size: clamp(44px, 6.8vw, 88px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 0.96;
+    color: var(--ink);
+    margin-bottom: 28px;
+  }
+  .hero-h1 .line-2 { color: var(--accent); }
+  .hero-sub-strong {
+    font-size: 19px; line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 560px;
+    margin-bottom: 20px;
+    font-weight: 400;
+  }
+  .hero-sub-strong strong { color: var(--ink); font-weight: 500; }
+  .hero-sub-proof {
+    font-size: 14px; line-height: 1.55;
+    color: var(--mute);
+    max-width: 560px;
+    margin-bottom: 32px;
+    font-family: var(--mono);
+    letter-spacing: 0.01em;
+  }
+  .hero-sub-proof .accent { color: var(--accent); }
+  .hero-ctas { display: flex; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 13px 22px;
+    background: var(--accent); color: var(--bg);
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    border: 1px solid var(--accent);
+    letter-spacing: 0.02em;
+    transition: all .15s;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: transparent; color: var(--accent); }
+  .btn-primary svg { transition: transform .15s; }
+  .btn-primary:hover svg { transform: translateX(3px); }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 13px 22px;
+    background: transparent; color: var(--ink);
+    font-family: var(--mono); font-size: 13px; font-weight: 500;
+    border: 1px solid var(--line-2);
+    letter-spacing: 0.02em;
+    transition: all .15s;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { border-color: var(--ink); background: var(--surface); }
+
+  .hero-microcopy {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute-2); letter-spacing: 0.04em;
+    margin-top: 4px;
+  }
+
+  .hero-tagline {
+    display: flex; align-items: center; gap: 14px;
+    padding-top: 22px;
+    border-top: 1px dashed var(--line-2);
+    color: var(--mute);
+    font-family: var(--mono); font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .hero-tagline strong { color: var(--ink); font-weight: 500; }
+  .hero-tagline .sep { color: var(--mute-2); }
+
+  /* ==================== LIVE DASHBOARD ==================== */
+  .dashboard {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    align-self: start;
+    position: sticky; top: 110px;
+  }
+  .dashboard-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute);
+  }
+  .dashboard-title { display: flex; align-items: center; gap: 10px; }
+  .dashboard-title strong { color: var(--ink); font-weight: 500; letter-spacing: 0.08em; }
+  .status-live {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--accent);
+  }
+  .status-live .pulse {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse 1.4s infinite;
+  }
+  .dashboard-traffic-dots { display: flex; gap: 6px; }
+  .traffic-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+
+  .hero-rate-card { padding: 22px 20px 18px; border-bottom: 1px solid var(--line); }
+  .rate-label {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .rate-updated { color: var(--mute-2); font-size: 10px; }
+  .rate-main {
+    display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px;
+  }
+  .rate-value {
+    font-family: var(--mono); font-size: 46px;
+    font-weight: 500; letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .rate-unit { font-family: var(--mono); font-size: 13px; color: var(--mute); }
+  .rate-delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--mono); font-size: 12px;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+  }
+  .rate-delta.up { color: var(--signal-green); border-color: rgba(90, 255, 160, 0.25); }
+
+  .spark-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .spark-meta { font-family: var(--mono); font-size: 10px; color: var(--mute); display: flex; gap: 12px; }
+  .sparkline { width: 100%; height: 54px; margin-top: 6px; }
+  .sparkline path.area { fill: rgba(198, 255, 90, 0.08); }
+  .sparkline path.line {
+    fill: none; stroke: var(--accent); stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 4px rgba(198, 255, 90, 0.4));
+  }
+  .sparkline circle.dot-end {
+    fill: var(--accent); r: 3;
+    filter: drop-shadow(0 0 6px var(--accent));
+  }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid var(--line); }
+  .stat-cell { padding: 14px 18px; border-right: 1px solid var(--line); }
+  .stat-cell:nth-child(2n) { border-right: none; }
+  .stat-cell:nth-child(3), .stat-cell:nth-child(4) { border-top: 1px solid var(--line); }
+  .stat-label {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--mute); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: var(--mono); font-size: 20px;
+    font-weight: 500; color: var(--ink);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-sub { font-family: var(--mono); font-size: 10px; color: var(--mute-2); margin-top: 4px; }
+
+  .recent-txn { padding: 14px 18px; }
+  .txn-header {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 10px;
+  }
+  .txn-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: hidden; }
+  .txn-row {
+    display: grid; grid-template-columns: auto 1fr auto auto;
+    gap: 12px; align-items: center;
+    font-family: var(--mono); font-size: 11px;
+    padding: 4px 0;
+  }
+  .txn-time { color: var(--mute-2); }
+  .txn-id { color: var(--mute); }
+  .txn-amount { color: var(--ink); text-align: right; }
+  .txn-status {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 4px var(--accent);
+  }
+  .txn-row.new { animation: highlight 2s ease-out; }
+  @keyframes highlight {
+    0% { background: rgba(198, 255, 90, 0.12); }
+    100% { background: transparent; }
+  }
+
+  /* ==================== READ-GUIDE ==================== */
+  .read-guide {
+    padding: 22px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 12px;
+    color: var(--mute);
+    display: flex; align-items: center; gap: 28px;
+    flex-wrap: wrap;
+  }
+  .read-guide-label { color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; font-size: 10px; }
+  .read-guide-item { display: inline-flex; align-items: center; gap: 8px; }
+  .read-guide-item strong { color: var(--ink); font-weight: 500; letter-spacing: 0.02em; }
+  .read-guide-item .arrow { color: var(--accent); }
+  .read-guide-item .sep { color: var(--mute-2); margin: 0 4px; }
+
+  /* ==================== SECTION ==================== */
+  .section {
+    padding: 96px 0;
+    border-top: 1px solid var(--line);
+  }
+  .section:first-of-type { border-top: none; }
+  .section-header {
+    display: grid; grid-template-columns: 260px 1fr; gap: 48px;
+    margin-bottom: 56px; align-items: end;
+  }
+  .section-label {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--mute);
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 8px;
+  }
+  .section-label::before {
+    content: ''; width: 24px; height: 1px;
+    background: var(--accent);
+  }
+  .section-title {
+    font-family: var(--sans); font-size: clamp(32px, 4vw, 52px);
+    font-weight: 600; letter-spacing: -0.025em;
+    line-height: 1.03;
+  }
+  .section-title .accent { color: var(--accent); }
+  .section-subtitle {
+    font-size: 16px; color: var(--mute);
+    max-width: 640px;
+    margin-top: 18px;
+    line-height: 1.55;
+  }
+
+  /* ==================== THREE NUMBERS ==================== */
+  .three-numbers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .big-num-cell {
+    padding: 56px 36px;
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+  .big-num-cell:last-child { border-right: none; }
+  .big-num-label {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .big-num-label::before {
+    content: ''; width: 8px; height: 8px;
+    background: var(--accent); border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .big-num-value {
+    font-family: var(--mono); font-size: clamp(72px, 8vw, 116px);
+    font-weight: 500; letter-spacing: -0.04em;
+    line-height: 0.95; color: var(--ink);
+    margin-bottom: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .big-num-value .unit { color: var(--mute); font-size: 0.42em; font-weight: 400; letter-spacing: 0; margin-left: 4px; }
+  .big-num-copy {
+    font-size: 15px; line-height: 1.55;
+    color: var(--ink-2); max-width: 320px;
+    margin-bottom: 14px;
+  }
+  .big-num-copy strong { color: var(--ink); font-weight: 500; }
+  .big-num-footnote {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--accent); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    border-bottom: 1px dashed var(--accent-dim);
+    padding-bottom: 2px;
+    transition: color .2s;
+  }
+  .big-num-footnote:hover { color: var(--ink); border-color: var(--ink); }
+  .big-num-popover {
+    position: absolute; bottom: -4px; left: 36px; right: 36px;
+    background: var(--surface-2); border: 1px solid var(--accent);
+    padding: 14px 16px;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+    line-height: 1.5;
+    display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    z-index: 2;
+  }
+  .big-num-popover.open { display: block; }
+
+  /* ==================== LIVE BREAKDOWN ==================== */
+  .breakdown-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .breakdown-left {
+    padding: 36px 32px;
+    border-right: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .breakdown-right {
+    padding: 28px 32px;
+    background: var(--surface);
+    position: relative;
+  }
+  .bd-label {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 18px;
+  }
+  .bd-slider-value {
+    font-family: var(--mono); font-size: 64px;
+    font-weight: 500; letter-spacing: -0.03em;
+    color: var(--ink); margin-bottom: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bd-slider-value .unit { color: var(--mute); font-size: 24px; margin-left: 6px; }
+  .bd-slider-sub {
+    font-family: var(--mono); font-size: 12px;
+    color: var(--mute); margin-bottom: 28px;
+  }
+  .bd-slider-range {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 10px;
+    color: var(--mute-2); margin-top: 8px;
+  }
+  input[type="range"].bd-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 2px;
+    background: var(--line-2);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"].bd-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 18px; height: 18px;
+    background: var(--accent); border-radius: 50%;
+    box-shadow: 0 0 10px var(--accent), 0 0 0 4px rgba(198,255,90,0.15);
+    cursor: grab;
+  }
+  input[type="range"].bd-slider::-moz-range-thumb {
+    width: 18px; height: 18px;
+    background: var(--accent); border-radius: 50%; border: none;
+    box-shadow: 0 0 10px var(--accent);
+    cursor: grab;
+  }
+
+  .bd-hint {
+    margin-top: 32px;
+    padding: 14px;
+    border: 1px dashed var(--line-2);
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); line-height: 1.55;
+  }
+  .bd-hint strong { color: var(--accent); font-weight: 500; }
+
+  .receipt-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 16px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .receipt-header strong { color: var(--ink); font-weight: 500; }
+  .receipt-header .badge {
+    padding: 3px 8px; background: rgba(198,255,90,0.12);
+    color: var(--accent); border: 1px solid rgba(198,255,90,0.25);
+    letter-spacing: 0.04em;
+  }
+  .receipt-rows { display: flex; flex-direction: column; gap: 10px; }
+  .receipt-row {
+    display: grid; grid-template-columns: 1fr auto;
+    gap: 16px; align-items: baseline;
+    padding: 6px 0;
+    font-family: var(--mono); font-size: 13px;
+  }
+  .receipt-row .label { color: var(--mute); }
+  .receipt-row .value { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .receipt-row.minus .value { color: var(--signal-red); }
+  .receipt-row.sep { border-top: 1px dashed var(--line-2); padding-top: 14px; margin-top: 6px; }
+  .receipt-row.total {
+    border-top: 1px solid var(--line-2);
+    padding-top: 16px; margin-top: 8px;
+  }
+  .receipt-row.total .label { color: var(--ink); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .receipt-row.total .value { color: var(--accent); font-size: 22px; font-weight: 500; }
+  .receipt-note {
+    margin-top: 20px; padding-top: 16px;
+    border-top: 1px dashed var(--line-2);
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); line-height: 1.55;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* ==================== DATA CARDS (PILLARS) ==================== */
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .pillar-card {
+    background: var(--surface);
+    padding: 36px 32px;
+    display: flex; flex-direction: column;
+    gap: 14px;
+    transition: background .2s;
+  }
+  .pillar-card:hover { background: var(--surface-2); }
+  .pillar-num {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--accent); letter-spacing: 0.12em;
+  }
+  .pillar-title {
+    font-family: var(--sans); font-size: 24px;
+    font-weight: 600; letter-spacing: -0.015em;
+    line-height: 1.2; color: var(--ink);
+  }
+  .pillar-metric {
+    font-family: var(--mono); font-size: 32px;
+    font-weight: 500; letter-spacing: -0.02em;
+    color: var(--accent);
+    padding: 10px 0 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pillar-metric .unit { color: var(--mute); font-size: 14px; margin-left: 4px; letter-spacing: 0; }
+  .pillar-copy {
+    font-size: 14.5px; line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .pillar-copy strong { color: var(--ink); font-weight: 500; }
+  .pillar-proof {
+    margin-top: 6px; padding-top: 14px;
+    border-top: 1px dashed var(--line-2);
+    font-family: var(--mono); font-size: 12px;
+    color: var(--mute); line-height: 1.55;
+  }
+  .pillar-proof strong { color: var(--accent); font-weight: 500; }
+
+  /* ==================== CALCULATOR ==================== */
+  .calc-wrap {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+  }
+  .calc-controls {
+    padding: 36px 32px;
+    border-right: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .calc-result {
+    padding: 32px;
+  }
+  .calc-group { margin-bottom: 28px; }
+  .calc-group-label {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 12px;
+    display: flex; justify-content: space-between;
+  }
+  .calc-group-label .value { color: var(--ink); font-weight: 500; }
+  .seg-group {
+    display: flex;
+    border: 1px solid var(--line-2);
+    background: var(--bg);
+  }
+  .seg-btn {
+    flex: 1; padding: 11px 10px;
+    background: transparent; color: var(--mute);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
+    border: none; border-right: 1px solid var(--line-2);
+    transition: all .15s;
+    cursor: pointer;
+  }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active {
+    background: var(--accent); color: var(--bg);
+    font-weight: 600;
+  }
+
+  .calc-slider-value {
+    font-family: var(--mono); font-size: 28px;
+    font-weight: 500; color: var(--ink);
+    margin-bottom: 10px; font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .calc-slider-value .unit { color: var(--mute); font-size: 14px; margin-left: 6px; }
+
+  .calc-disclaimer {
+    margin-top: 22px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); line-height: 1.55;
+    padding: 12px 14px;
+    border: 1px dashed var(--line-2);
+  }
+  .calc-disclaimer strong { color: var(--ink); font-weight: 500; }
+
+  /* ==================== ERROR SHOWCASE ==================== */
+  .error-showcase {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .error-showcase-copy h3 {
+    font-family: var(--sans); font-size: 24px;
+    font-weight: 600; letter-spacing: -0.015em;
+    margin-bottom: 14px;
+  }
+  .error-showcase-copy p {
+    font-size: 14.5px; line-height: 1.55; color: var(--mute);
+  }
+  .error-showcase-copy p strong { color: var(--ink); font-weight: 500; }
+  .error-card {
+    background: #17100F; border: 1px solid rgba(255, 90, 80, 0.35);
+    padding: 22px 24px;
+    font-family: var(--mono); font-size: 13px;
+    position: relative;
+  }
+  .error-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; bottom: 0; width: 3px;
+    background: var(--signal-red);
+  }
+  .error-card-title {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--signal-red);
+    font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 14px;
+    font-weight: 600;
+  }
+  .error-card-title .dot {
+    width: 8px; height: 8px; background: var(--signal-red);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--signal-red);
+  }
+  .error-card-body {
+    color: var(--ink-2); line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .error-card-body strong { color: var(--ink); font-weight: 500; }
+  .error-card-body .code {
+    background: rgba(255, 90, 80, 0.12); color: var(--signal-red);
+    padding: 1px 6px; border-radius: 2px;
+  }
+  .error-card-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 14px; border-top: 1px dashed rgba(255, 90, 80, 0.2);
+    font-size: 11px; color: var(--mute);
+  }
+  .error-card-meta .copy-btn {
+    color: var(--ink); border: 1px solid var(--line-2);
+    padding: 4px 10px; font-family: var(--mono); font-size: 10px;
+    background: transparent; cursor: pointer;
+  }
+  .error-card-meta .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ==================== FAQ ==================== */
+  .faq-grid {
+    display: flex; flex-direction: column;
+    border-top: 1px solid var(--line);
+  }
+  .faq-item {
+    border-bottom: 1px solid var(--line);
+    padding: 0;
+  }
+  .faq-q {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 22px 0;
+    cursor: pointer;
+    font-family: var(--sans); font-size: 17px;
+    font-weight: 500; letter-spacing: -0.01em;
+    color: var(--ink);
+    transition: color .2s;
+  }
+  .faq-q:hover { color: var(--accent); }
+  .faq-q-num {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); margin-right: 20px;
+    letter-spacing: 0.08em; min-width: 28px;
+  }
+  .faq-q-text { flex: 1; }
+  .faq-q-icon {
+    font-family: var(--mono); font-size: 20px;
+    color: var(--mute); transition: all .25s;
+    min-width: 20px; text-align: center;
+  }
+  .faq-item.open .faq-q-icon {
+    color: var(--accent);
+    transform: rotate(45deg);
+  }
+  .faq-a {
+    max-height: 0; overflow: hidden;
+    transition: max-height .35s ease, padding .35s ease;
+  }
+  .faq-item.open .faq-a {
+    max-height: 600px;
+    padding-bottom: 26px;
+  }
+  .faq-a-inner {
+    padding-left: 48px;
+    padding-right: 80px;
+    color: var(--ink-2); line-height: 1.65;
+    font-size: 15px;
+    max-width: 820px;
+  }
+  .faq-a-inner p { margin-bottom: 12px; }
+  .faq-a-inner p:last-child { margin-bottom: 0; }
+  .faq-a-inner strong { color: var(--ink); font-weight: 500; }
+  .faq-a-inner .mono-inline {
+    font-family: var(--mono); font-size: 0.9em;
+    background: var(--surface); padding: 1px 6px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .faq-a-inner a {
+    color: var(--accent); border-bottom: 1px dashed var(--accent-dim);
+    padding-bottom: 1px;
+  }
+  .faq-a-inner a:hover { color: var(--ink); border-color: var(--ink); }
+
+  /* ==================== FINAL CTA ==================== */
+  .final-cta {
+    padding: 120px 0 96px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 72px;
+    align-items: center;
+  }
+  .final-cta h2 {
+    font-family: var(--sans); font-size: clamp(40px, 5.5vw, 72px);
+    font-weight: 600; letter-spacing: -0.03em;
+    line-height: 1.02; color: var(--ink);
+  }
+  .final-cta h2 .accent { color: var(--accent); }
+  .final-cta p {
+    font-size: 16px; color: var(--mute);
+    margin-top: 18px; max-width: 520px;
+    line-height: 1.55;
+  }
+  .final-cta-right {
+    display: flex; flex-direction: column; gap: 12px;
+    font-family: var(--mono);
+  }
+  .final-cta-meta {
+    padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--line);
+    font-size: 11px; color: var(--mute);
+    display: flex; justify-content: space-between;
+  }
+  .final-cta-meta strong { color: var(--ink); font-weight: 500; }
+
+  /* ==================== FOOTER ==================== */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 56px 0 36px;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+    gap: 40px;
+    margin-bottom: 48px;
+  }
+  .footer-col h5 {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--mute); letter-spacing: 0.14em;
+    text-transform: uppercase; margin-bottom: 18px;
+  }
+  .footer-col a {
+    display: block; padding: 6px 0;
+    color: var(--ink-2); font-size: 13px;
+    transition: color .15s;
+  }
+  .footer-col a:hover { color: var(--accent); }
+  .footer-col-main .brand {
+    font-size: 14px; margin-bottom: 18px;
+  }
+  .footer-col-main p {
+    font-size: 13px; color: var(--mute);
+    line-height: 1.6; max-width: 280px;
+  }
+  .footer-status {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 18px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute);
+  }
+  .footer-status .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+  .footer-note {
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute);
+    line-height: 1.7;
+    display: flex; justify-content: space-between; gap: 32px;
+    flex-wrap: wrap;
+  }
+  .footer-note strong { color: var(--ink); font-weight: 500; }
+  .footer-lex {
+    max-width: 700px;
+  }
+  .footer-lex strong.accent { color: var(--accent); }
+
+  /* ==================== RESPONSIVE ==================== */
+  @media (max-width: 1100px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; min-height: auto; padding-bottom: 48px; }
+    .dashboard { position: static; }
+    .three-numbers { grid-template-columns: 1fr; }
+    .big-num-cell { border-right: none; border-bottom: 1px solid var(--line); }
+    .big-num-cell:last-child { border-bottom: none; }
+    .breakdown-wrap, .calc-wrap { grid-template-columns: 1fr; }
+    .breakdown-left, .calc-controls { border-right: none; border-bottom: 1px solid var(--line); }
+    .pillars { grid-template-columns: 1fr; }
+    .error-showcase { grid-template-columns: 1fr; gap: 24px; }
+    .section-header { grid-template-columns: 1fr; gap: 18px; }
+    .final-cta { grid-template-columns: 1fr; gap: 32px; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 640px) {
+    main { padding-left: 20px; padding-right: 20px; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .read-guide { gap: 14px; flex-direction: column; align-items: flex-start; }
+    .faq-a-inner { padding-left: 0; padding-right: 0; }
+  }
+
+  /* Reveal animations */
+  .reveal { opacity: 0; transform: translateY(20px); }
+  .reveal.in { opacity: 1; transform: translateY(0); transition: opacity .8s ease, transform .8s ease; }
+</style>
+</head>
+<body>
+
+<!-- ================== PRE-HERO META TICKER ================== -->
+<div class="pre-hero">
+  <div class="pre-hero-track">
+    <span class="pre-hero-item"><span class="pulse"></span>LIVE <strong>X-HUB TERMINAL</strong></span>
+    <span class="pre-hero-item">RUB/USDT <strong id="tick-rate">92.47</strong> <span class="tag-accent" id="tick-updated">обновлён 6с назад</span></span>
+    <span class="pre-hero-item">Settlement <strong class="tag-accent">T+0</strong> <span class="delim">·</span> в день транзакции</span>
+    <span class="pre-hero-item">Средняя комиссия <strong>1.9%</strong> <span class="delim">·</span> без скрытых строк</span>
+    <span class="pre-hero-item">Первая транзакция мерчанта <strong>4 часа</strong> от договора</span>
+    <span class="pre-hero-item">СБП uptime <strong class="tag-accent">99.98%</strong> <span class="delim">·</span> 30 дней</span>
+    <span class="pre-hero-item">ops/24h <strong id="tick-ops">1 284</strong></span>
+    <span class="pre-hero-item">Spread от ЦБ <strong>+2.1%</strong> <span class="delim">·</span> фиксируется до операции</span>
+    <span class="pre-hero-item">Changelog <strong>v1.18.3</strong> <span class="delim">·</span> 22.04</span>
+    <span class="pre-hero-item"><span class="pulse"></span>LIVE <strong>X-HUB TERMINAL</strong></span>
+  </div>
+</div>
+
+<!-- ================== NAV ================== -->
+<nav>
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span>X-HUB</span>
+  </div>
+  <div class="nav-links">
+    <a href="#how">Как работает</a>
+    <a href="#pillars">Что мы гарантируем</a>
+    <a href="#calc">Калькулятор</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://docs.x-hub.online" target="_blank">Документация</a>
+  </div>
+  <div class="nav-right">
+    <a href="https://docs.x-hub.online" target="_blank" class="nav-cta-secondary">docs →</a>
+    <a href="#contact" class="nav-cta-primary">Обсудить подключение</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ================== HERO ================== -->
+  <section class="hero">
+    <div class="hero-left">
+      <div class="hero-tag">
+        <span class="dot"></span>
+        <span>Платёжный шлюз для онлайн-бизнеса · СНГ-аудитория</span>
+      </div>
+      <h1 class="hero-h1">
+        Платежи должны быть скучными.<br>
+        <span class="line-2">Мы сделали скучно.</span>
+      </h1>
+      <p class="hero-sub-strong">
+        Касса для онлайн-бизнеса. Клиенты платят рублями через СБП — вы получаете USDT на свой кошелёк. <strong>Курс и комиссия видны до того, как подтвердите операцию.</strong> Никаких «индивидуальных условий», никаких сюрпризов в конце месяца.
+      </p>
+      <p class="hero-sub-proof">
+        <span class="accent">→</span> Интеграция за рабочий день после договора.<br>
+        <span class="accent">→</span> Settlement T+0 — деньги уходят на ваш USDT-кошелёк в день оплаты клиента.<br>
+        <span class="accent">→</span> Публичная документация. Отчёт по каждой транзакции. Комиссия X-Hub всегда выделена отдельной строкой.
+      </p>
+      <div class="hero-ctas">
+        <a href="#contact" class="btn-primary">
+          Обсудить подключение
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg>
+        </a>
+        <a href="https://docs.x-hub.online" target="_blank" class="btn-secondary">
+          Посмотреть документацию
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 2h6l3 3v7a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" stroke-width="1.2"/></svg>
+        </a>
+      </div>
+      <div class="hero-microcopy">
+        Подключение после звонка. Работаем с юрлицами вне РФ. Ответ инженера — в течение часа.
+      </div>
+      <div class="hero-tagline" style="margin-top: 36px;">
+        <strong>X-HUB</strong>
+        <span class="sep">·</span>
+        <span>Каждый рубль на виду.</span>
+        <span class="sep">·</span>
+        <span>Видно как устроено.</span>
+      </div>
+    </div>
+
+    <aside class="hero-right">
+      <div class="dashboard">
+        <div class="dashboard-header">
+          <div class="dashboard-title">
+            <div class="dashboard-traffic-dots">
+              <div class="traffic-dot"></div><div class="traffic-dot"></div><div class="traffic-dot"></div>
+            </div>
+            <strong>KABINET · LIVE</strong>
+          </div>
+          <div class="status-live"><span class="pulse"></span>LIVE</div>
+        </div>
+
+        <div class="hero-rate-card">
+          <div class="rate-label">
+            <span>RUB / USDT · текущая котировка</span>
+            <span class="rate-updated" id="rate-updated-hero">обновлён 6с назад</span>
+          </div>
+          <div class="rate-main">
+            <span class="rate-value" id="rate-hero">92.47</span>
+            <span class="rate-unit">₽/USDT</span>
+            <span class="rate-delta up" id="rate-delta-hero">+0.12 ▴</span>
+          </div>
+          <div class="spark-row">
+            <div class="spark-meta">
+              <span>LAST 60 MIN</span>
+              <span>LOW <strong style="color:#F2F2F0">91.84</strong></span>
+              <span>HIGH <strong style="color:#F2F2F0">92.71</strong></span>
+            </div>
+          </div>
+          <svg class="sparkline" id="sparkline" viewBox="0 0 400 54" preserveAspectRatio="none">
+            <path class="area" d=""></path>
+            <path class="line" d=""></path>
+            <circle class="dot-end" cx="0" cy="0"></circle>
+          </svg>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-cell">
+            <div class="stat-label">Транзакций сегодня</div>
+            <div class="stat-value" id="stat-txn">1 284</div>
+            <div class="stat-sub" id="stat-txn-delta">+18 за последнюю минуту</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Оборот, ₽</div>
+            <div class="stat-value" id="stat-vol">118 432 000</div>
+            <div class="stat-sub">≈ 1 281 500 USDT</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Медианный settle</div>
+            <div class="stat-value">00:47<span style="color:var(--mute);font-size:11px;margin-left:4px">мин</span></div>
+            <div class="stat-sub">от подтверждения СБП</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Сбоев за 24ч</div>
+            <div class="stat-value">0</div>
+            <div class="stat-sub">статус-страница → <span class="accent">ок</span></div>
+          </div>
+        </div>
+
+        <div class="recent-txn">
+          <div class="txn-header">
+            <span>ПОСЛЕДНИЕ ОПЕРАЦИИ</span>
+            <span>LIVE FEED</span>
+          </div>
+          <div class="txn-list" id="txn-list">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ================== READ-GUIDE ================== -->
+  <section class="read-guide">
+    <span class="read-guide-label">&gt; как читать эту страницу</span>
+    <span class="read-guide-item"><span class="arrow">→</span> <strong>Что это:</strong> платёжный шлюз, ₽ на входе, USDT на выходе</span>
+    <span class="sep">·</span>
+    <span class="read-guide-item"><span class="arrow">→</span> <strong>Для кого:</strong> онлайн-бизнес с РФ/СНГ-аудиторией</span>
+    <span class="sep">·</span>
+    <span class="read-guide-item"><span class="arrow">→</span> <strong>Сколько стоит:</strong> от 1.8%, виден калькулятор ниже</span>
+    <span class="sep">·</span>
+    <span class="read-guide-item"><span class="arrow">→</span> <strong>Как подключиться:</strong> звонок → договор → интеграция за день</span>
+  </section>
+
+  <!-- ================== THREE NUMBERS ================== -->
+  <section class="section" style="padding-top: 80px; padding-bottom: 0;">
+    <div class="section-header">
+      <div class="section-label">01 · ТРИ ЦИФРЫ</div>
+      <div>
+        <h2 class="section-title">Три цифры, которые закрывают три главных вопроса <span class="accent">до того, как вы начали читать лендинг.</span></h2>
+        <p class="section-subtitle">Средняя комиссия, скорость интеграции, скорость расчёта. Всё — с пояснением, как именно мы считаем.</p>
+      </div>
+    </div>
+
+    <div class="three-numbers">
+      <div class="big-num-cell">
+        <div class="big-num-label">Средняя комиссия</div>
+        <div class="big-num-value">1.9<span class="unit">%</span></div>
+        <div class="big-num-copy">Диапазон <strong>1.8–2.2%</strong> в зависимости от сферы и объёма. Комиссия всегда выделена отдельной строкой в кабинете и в отчётах — её не нужно вычислять обратным счётом.</div>
+        <span class="big-num-footnote" onclick="togglePop(0)">Как мы считаем? ⇵</span>
+        <div class="big-num-popover" id="pop-0">
+          Базовая ставка 1.9% включает приём рублей через СБП, конвертацию в USDT и вывод на ваш кошелёк. Для оборота свыше 50 млн ₽/мес — 1.8%. Для сегментов с повышенным риском — 2.0–2.2%. Точная ставка фиксируется договором и не меняется без письменного уведомления за 30 дней.
+        </div>
+      </div>
+      <div class="big-num-cell">
+        <div class="big-num-label">До первой транзакции</div>
+        <div class="big-num-value">4<span class="unit">часа</span></div>
+        <div class="big-num-copy">Среднее время от подписания договора до первой боевой оплаты. <strong>В 20 раз быстрее</strong>, чем стандартное подключение через менеджера «1–3 рабочих дня».</div>
+        <span class="big-num-footnote" onclick="togglePop(1)">Откуда цифра? ⇵</span>
+        <div class="big-num-popover" id="pop-1">
+          Медиана по последним 14 мерчантам. Минимум — 1 час 40 минут (SaaS, готовый REST-клиент). Максимум — 11 часов (обменник с кастомной интеграцией). Документация публичная на docs.x-hub.online, тестовое окружение открывается сразу после договора, инженер отвечает в течение часа.
+        </div>
+      </div>
+      <div class="big-num-cell">
+        <div class="big-num-label">Settlement</div>
+        <div class="big-num-value">T+0</div>
+        <div class="big-num-copy">USDT уходит на ваш кошелёк <strong>в день оплаты клиента</strong>. Медианное время от подтверждения СБП до выдачи USDT — <span class="mono" style="color:var(--ink)">47 минут</span>. Ничего не висит на счетах X-Hub сверх технической необходимости.</div>
+        <span class="big-num-footnote" onclick="togglePop(2)">Что с вечерними операциями? ⇵</span>
+        <div class="big-num-popover" id="pop-2">
+          СБП работает круглосуточно, settlement тоже. Операции после 23:00 МСК зачисляются в течение 30–60 минут. Если провайдер ликвидности закрыт на регламент (редкое окно 04:00–05:30 МСК) — в кабинете видна статусная строка с ETA; settlement продолжается сразу после открытия.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================== LIVE BREAKDOWN ================== -->
+  <section class="section" id="how">
+    <div class="section-header">
+      <div class="section-label">02 · КАК РАБОТАЕТ</div>
+      <div>
+        <h2 class="section-title">Разбор <span class="accent">одной транзакции</span> — так же, как это выглядит в вашем кабинете.</h2>
+        <p class="section-subtitle">Двигайте ползунок. Справа — живой чек: сколько заплатил клиент, по какому курсу зафиксировали, какая комиссия, сколько зачислено на ваш USDT-кошелёк. Ни одной скрытой строки.</p>
+      </div>
+    </div>
+
+    <div class="breakdown-wrap">
+      <div class="breakdown-left">
+        <div class="bd-label">Сумма оплаты клиента, ₽</div>
+        <div class="bd-slider-value">
+          <span id="bd-amount">10 000</span><span class="unit">₽</span>
+        </div>
+        <div class="bd-slider-sub">Оплата через СБП — мгновенно, без комиссии для клиента</div>
+        <input type="range" class="bd-slider" id="bd-slider" min="500" max="500000" step="500" value="10000">
+        <div class="bd-slider-range">
+          <span>500 ₽</span>
+          <span>500 000 ₽</span>
+        </div>
+
+        <div class="bd-hint">
+          <strong>В реальности</strong> клиент видит только сумму и кнопку «Оплатить через СБП». Вся механика ниже — наша внутренняя работа, но мы её показываем, чтобы вы понимали что платите за что.
+        </div>
+      </div>
+
+      <div class="breakdown-right">
+        <div class="receipt-header">
+          <span>ЧЕК ОПЕРАЦИИ · <strong>TX_01J8X4K3M7A2</strong></span>
+          <span class="badge">SETTLED</span>
+        </div>
+
+        <div class="receipt-rows">
+          <div class="receipt-row">
+            <span class="label">Клиент платит (СБП)</span>
+            <span class="value" id="r-pay">10 000.00 ₽</span>
+          </div>
+          <div class="receipt-row">
+            <span class="label">Курс на момент транзакции</span>
+            <span class="value" id="r-rate">94.78 ₽/USDT</span>
+          </div>
+          <div class="receipt-row">
+            <span class="label">Брутто USDT</span>
+            <span class="value" id="r-gross">105.51 USDT</span>
+          </div>
+          <div class="receipt-row minus">
+            <span class="label">Комиссия X-Hub (1.9%)</span>
+            <span class="value" id="r-fee">−2.00 USDT</span>
+          </div>
+          <div class="receipt-row total">
+            <span class="label">Вы получаете</span>
+            <span class="value" id="r-net">103.51 USDT</span>
+          </div>
+        </div>
+
+        <div class="receipt-note">
+          <span>Settlement: <strong style="color:var(--accent)">T+0</strong> · <span id="r-eta">через ~47 минут</span></span>
+          <span>Так же, как в вашем кабинете</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================== PILLARS (DATA CARDS) ================== -->
+  <section class="section" id="pillars">
+    <div class="section-header">
+      <div class="section-label">03 · ЧТО МЫ ГАРАНТИРУЕМ</div>
+      <div>
+        <h2 class="section-title">Пять обещаний, за каждым — <span class="accent">конкретная цифра и механизм.</span></h2>
+        <p class="section-subtitle">Не «прозрачность» и «надёжность» — а что именно видно, где именно подсвечено, и за сколько именно минут реагирует команда.</p>
+      </div>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar-card">
+        <div class="pillar-num">P / 01</div>
+        <div class="pillar-title">Интеграция за день после договора — без месячной переписки</div>
+        <div class="pillar-metric">04:00<span class="unit">± 01:30 часа</span></div>
+        <div class="pillar-copy">Подписали договор — дальше не месяцы писем и созвонов. <strong>Документация публичная</strong>, Exchange API, спецификация webhook'ов, тестовое окружение — всё под рукой. Наш инженер отвечает в течение часа, а не «в ближайшее время».</div>
+        <div class="pillar-proof"><strong>Доказательство →</strong> docs.x-hub.online открыт всем; SLA ответа — 1 час в рабочие часы, 4 часа в выходные; медиана 4 часа до первой транзакции по последним 14 мерчантам.</div>
+      </div>
+
+      <div class="pillar-card">
+        <div class="pillar-num">P / 02</div>
+        <div class="pillar-title">Курс и комиссия видны до транзакции, а не после</div>
+        <div class="pillar-metric">0 <span class="unit">скрытых строк</span></div>
+        <div class="pillar-copy">Перед каждой операцией — курс, комиссия, итог в ₽ и в USDT. <strong>Ничего не двигается в последний момент</strong>, ничего не прячется в сносках. Комиссия X-Hub всегда выделена отдельной строкой в кабинете и в отчётах.</div>
+        <div class="pillar-proof"><strong>Доказательство →</strong> ₽-only интерфейс кабинета; курс фиксируется на момент операции; отчёт по каждой транзакции с полным breakdown (брутто / комиссия / нетто).</div>
+      </div>
+
+      <div class="pillar-card">
+        <div class="pillar-num">P / 03</div>
+        <div class="pillar-title">На витрине — только рубли. USDT — когда нужен вам</div>
+        <div class="pillar-metric">₽<span class="unit">в кабинете, в отчётах</span></div>
+        <div class="pillar-copy">Клиент платит рублями. Вы видите в кабинете рубли, отчёты в рублях, <strong>бухгалтерии проще</strong>. Когда нужно — нажимаете «Вывести в USDT», деньги уходят на ваш кошелёк. Никакой каши между валютами в ежедневной работе.</div>
+        <div class="pillar-proof"><strong>Доказательство →</strong> рублёвые отчёты с курсом по каждой операции; отдельная кнопка вывода; история с ID транзакции — бухгалтер сверяет с банковской выпиской за 15 минут.</div>
+      </div>
+
+      <div class="pillar-card">
+        <div class="pillar-num">P / 04</div>
+        <div class="pillar-title">Работаем надёжно — и это видно, а не обещано</div>
+        <div class="pillar-metric">99.98<span class="unit">% uptime / 30 дней</span></div>
+        <div class="pillar-copy">Продукт покрыт автотестами, история изменений публичная, статус сервисов можно проверить. <strong>Если что-то пошло не так — вы узнаёте от нас</strong>, а не от своего клиента. Уведомление приходит в Telegram и на почту в течение 5 минут после фиксации инцидента.</div>
+        <div class="pillar-proof"><strong>Доказательство →</strong> публичный changelog (еженедельно); status-страница; политика уведомлений об инцидентах с временем обнаружения и ETA восстановления.</div>
+      </div>
+
+      <div class="pillar-card">
+        <div class="pillar-num">P / 05</div>
+        <div class="pillar-title">Юридическая защита через договор — для обменников СНГ</div>
+        <div class="pillar-metric">172.3 <span class="unit">· 174 УК РФ</span></div>
+        <div class="pillar-copy">Лицензированные обменные пункты СНГ подключаются через нашего партнёра с юридической лицензией. <strong>Риски по 172.3 и 174 УК РФ закрыты</strong> не словами, а договором с лицензированной стороной. Отдельная форма онбординга, отдельный разговор о схеме.</div>
+        <div class="pillar-proof"><strong>Доказательство →</strong> 1-pager от партнёра высылается по запросу; договорная схема разбирается на звонке с юристом; никаких «серых» конструкций на словах — только бумаги.</div>
+      </div>
+
+      <div class="pillar-card">
+        <div class="pillar-num">P / 06</div>
+        <div class="pillar-title">Поддержка от инженера, не от скрипта</div>
+        <div class="pillar-metric">&lt; 60<span class="unit">мин · время ответа</span></div>
+        <div class="pillar-copy">Когда вы пишете в поддержку — отвечает человек, который понимает продукт. <strong>Не «ваш запрос зарегистрирован»</strong>, а «вижу tx_01J8X4K3, проблема на шаге fx_quote, код PRV_RATE_EXPIRED, вот что делаем». С логом, таймстампом и ETA.</div>
+        <div class="pillar-proof"><strong>Доказательство →</strong> поддержка ведут инженеры команды, не аутсорс; прямой Telegram-канал для технических контактов; история инцидентов с пост-мортемами по каждому.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================== CALCULATOR ================== -->
+  <section class="section" id="calc">
+    <div class="section-header">
+      <div class="section-label">04 · СКОЛЬКО ЭТО СТОИТ</div>
+      <div>
+        <h2 class="section-title">Калькулятор без «от»: <span class="accent">сразу видно</span>, сколько возьмёт X-Hub на вашем объёме.</h2>
+        <p class="section-subtitle">Без «индивидуальных условий», без формы «оставьте заявку, пришлём PDF». Ставка зависит от сферы и объёма — двигайте слайдеры, смотрите чек.</p>
+      </div>
+    </div>
+
+    <div class="calc-wrap">
+      <div class="calc-controls">
+        <div class="calc-group">
+          <div class="calc-group-label"><span>Сфера бизнеса</span></div>
+          <div class="seg-group" id="seg-sphere">
+            <button class="seg-btn active" data-val="saas">SaaS</button>
+            <button class="seg-btn" data-val="vpn">VPN / подписки</button>
+            <button class="seg-btn" data-val="edu">Онлайн-курсы</button>
+            <button class="seg-btn" data-val="market">Маркетплейс</button>
+          </div>
+        </div>
+
+        <div class="calc-group">
+          <div class="calc-group-label"><span>Оборот в месяц, ₽</span><span class="value" id="calc-vol-label">5 000 000 ₽</span></div>
+          <div class="calc-slider-value">
+            <span id="calc-vol">5 000 000</span><span class="unit">₽ / мес</span>
+          </div>
+          <input type="range" class="bd-slider" id="calc-slider-vol" min="100000" max="100000000" step="100000" value="5000000">
+          <div class="bd-slider-range">
+            <span>100 тыс ₽</span>
+            <span>100 млн ₽</span>
+          </div>
+        </div>
+
+        <div class="calc-group">
+          <div class="calc-group-label"><span>Направление</span></div>
+          <div class="seg-group" id="seg-direction">
+            <button class="seg-btn active" data-val="in">₽ → USDT</button>
+            <button class="seg-btn" data-val="both">Двустороннее</button>
+            <button class="seg-btn" data-val="out">USDT → ₽</button>
+          </div>
+        </div>
+
+        <div class="calc-disclaimer">
+          <strong>Это предварительный расчёт.</strong> Точная ставка зависит от риск-профиля, объёма и истории операций. Мы свяжемся для уточнения <strong>в течение рабочего дня</strong> после заявки.
+        </div>
+      </div>
+
+      <div class="calc-result">
+        <div class="receipt-header">
+          <span>ВАША СТАВКА · <strong id="calc-rate-mono">1.90%</strong></span>
+          <span class="badge" id="calc-badge">БАЗА</span>
+        </div>
+
+        <div class="receipt-rows">
+          <div class="receipt-row">
+            <span class="label">Оборот в месяц</span>
+            <span class="value" id="calc-r-vol">5 000 000 ₽</span>
+          </div>
+          <div class="receipt-row">
+            <span class="label">Комиссия X-Hub</span>
+            <span class="value" id="calc-r-rate">1.90%</span>
+          </div>
+          <div class="receipt-row minus">
+            <span class="label">Стоимость в месяц</span>
+            <span class="value" id="calc-r-month">−95 000 ₽</span>
+          </div>
+          <div class="receipt-row sep">
+            <span class="label">Зачисление в USDT (≈ курс 94.78)</span>
+            <span class="value" id="calc-r-usdt">51 740 USDT</span>
+          </div>
+          <div class="receipt-row total">
+            <span class="label">В год вы платите</span>
+            <span class="value" id="calc-r-year">1 140 000 ₽</span>
+          </div>
+        </div>
+
+        <div class="receipt-note">
+          <span>Settlement: <strong style="color:var(--accent)">T+0</strong> по каждой операции</span>
+          <span id="calc-comparison">На 38% дешевле среднего рынка</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================== ERROR SHOWCASE ================== -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-label">05 · КАК ВЫГЛЯДИТ ОШИБКА</div>
+      <div>
+        <h2 class="section-title">Когда что-то идёт не так — <span class="accent">мы показываем что именно.</span></h2>
+      </div>
+    </div>
+
+    <div class="error-showcase">
+      <div class="error-showcase-copy">
+        <h3>Ошибки у всех. Разница — в том, что пишут клиенту.</h3>
+        <p>«Ой, что-то пошло не так» — это не поддержка, это отговорка. В X-Hub <strong>ошибки адресные</strong>: шаг, код, статус ваших средств, ID операции. Скопировали код, вставили в чат с нами — через 10 минут знаете причину. Это тоже часть «каждый рубль на виду».</p>
+      </div>
+
+      <div class="error-card">
+        <div class="error-card-title">
+          <span class="dot"></span>
+          <span>TRANSACTION FAILED · 14:47:22 MSK</span>
+        </div>
+        <div class="error-card-body">
+          <strong>Транзакция не прошла.</strong> Провайдер отклонил на шаге <span class="code">fx_quote</span>. Код: <span class="code">PRV_RATE_EXPIRED</span> — котировка, зафиксированная на 5 минут, истекла до подтверждения. <strong>Ваши средства не списаны.</strong> Попробуйте заново — курс обновится автоматически.
+        </div>
+        <div class="error-card-meta">
+          <span>tx_01J8X4K3M7A2 · attempt 1/3</span>
+          <button class="copy-btn">Копировать ID</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================== FAQ ================== -->
+  <section class="section" id="faq">
+    <div class="section-header">
+      <div class="section-label">06 · ЧАСТЫЕ ВОПРОСЫ</div>
+      <div>
+        <h2 class="section-title">12 вопросов, которые <span class="accent">владельцы задают первым делом.</span></h2>
+        <p class="section-subtitle">Ответы длиннее, чем у конкурентов. Это не баг — это фича. Чем конкретнее мы отвечаем здесь, тем меньше неожиданностей после договора.</p>
+      </div>
+    </div>
+
+    <div class="faq-grid" id="faq-grid">
+      <!-- populated by JS -->
+    </div>
+  </section>
+
+  <!-- ================== FINAL CTA ================== -->
+  <section class="final-cta" id="contact">
+    <div>
+      <h2>Хватит читать<span class="accent">.</span><br>Давайте обсудим вашу интеграцию<span class="accent">.</span></h2>
+      <p>30 минут на Zoom или в Telegram. Принесите технические требования и примерный оборот — мы покажем ставку, схему settlement и план интеграции на конкретную неделю. После звонка — договор. После договора — интеграция за рабочий день.</p>
+
+      <div class="hero-ctas" style="margin-top: 32px; margin-bottom: 20px;">
+        <a href="mailto:hello@x-hub.online" class="btn-primary">
+          Обсудить подключение
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg>
+        </a>
+        <a href="https://docs.x-hub.online" target="_blank" class="btn-secondary">
+          Сначала посмотреть документацию
+        </a>
+      </div>
+
+      <div class="hero-microcopy">
+        hello@x-hub.online · Telegram: @xhub_team · Ответ — в течение часа в рабочее время (10:00–20:00 МСК)
+      </div>
+    </div>
+
+    <div class="final-cta-right">
+      <div class="final-cta-meta">
+        <span>Текущий курс RUB/USDT</span>
+        <strong id="cta-rate">92.47</strong>
+      </div>
+      <div class="final-cta-meta">
+        <span>Медианный settlement</span>
+        <strong>00:47 мин</strong>
+      </div>
+      <div class="final-cta-meta">
+        <span>Инцидентов за 30 дней</span>
+        <strong>0</strong>
+      </div>
+      <div class="final-cta-meta">
+        <span>Changelog последний</span>
+        <strong>v1.18.3 · 22.04</strong>
+      </div>
+      <div class="final-cta-meta">
+        <span>Статус сервиса</span>
+        <strong style="color: var(--accent)">ok · все системы</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================== FOOTER ================== -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-col footer-col-main">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>X-HUB</span>
+        </div>
+        <p>Касса для онлайн-бизнеса: рубли от клиентов через СБП → USDT на ваш кошелёк. Курс и комиссия — на экране до каждой транзакции.</p>
+        <div class="footer-status">
+          <span class="dot"></span>
+          <span>Все системы работают · v1.18.3</span>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h5>Продукт</h5>
+        <a href="#how">Как работает</a>
+        <a href="#pillars">Гарантии</a>
+        <a href="#calc">Калькулятор</a>
+        <a href="#faq">FAQ</a>
+        <a href="/changelog">Changelog</a>
+      </div>
+
+      <div class="footer-col">
+        <h5>Разработчикам</h5>
+        <a href="https://docs.x-hub.online" target="_blank">Документация</a>
+        <a href="https://docs.x-hub.online/api" target="_blank">Exchange API</a>
+        <a href="https://docs.x-hub.online/webhooks" target="_blank">Webhooks</a>
+        <a href="/status">Статус сервисов</a>
+      </div>
+
+      <div class="footer-col">
+        <h5>Поддержка</h5>
+        <a href="mailto:hello@x-hub.online">hello@x-hub.online</a>
+        <a href="https://t.me/xhub_team" target="_blank">Telegram: @xhub_team</a>
+        <a href="mailto:incidents@x-hub.online">incidents@x-hub.online</a>
+        <a href="/sla">SLA · 10:00–20:00 МСК</a>
+      </div>
+
+      <div class="footer-col">
+        <h5>Компания</h5>
+        <a href="/about">О продукте</a>
+        <a href="/pricing">Тарифы</a>
+        <a href="/legal">Юр. информация</a>
+        <a href="/partners">Партнёрам</a>
+        <a href="/trust">Trust / безопасность</a>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <div class="footer-lex">
+        <strong class="accent">Почему «касса», а не «процессинг».</strong> Владелец онлайн-бизнеса не говорит «мой процессинг», он говорит «моя касса». «Касса» — из мира ЮKassa/Tinkoff, знакомое и понятное. Мы пишем как говорят наши клиенты. Полный словарь наших формулировок — в <a href="/lexicon" style="color:var(--accent)">/lexicon</a>. Ни одного английского термина на витрине, кроме USDT и СБП.
+      </div>
+      <div>
+        <div>© 2026 X-Hub</div>
+        <div style="margin-top: 4px;">Юрлицо вне РФ · работаем по договору</div>
+      </div>
+    </div>
+  </footer>
+
+</main>
+
+<script>
+  // ==================== LENIS ====================
+  const lenis = new Lenis({ duration: 1.1, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+  function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+  requestAnimationFrame(raf);
+
+  // ==================== GSAP ====================
+  gsap.registerPlugin(ScrollTrigger);
+  lenis.on('scroll', ScrollTrigger.update);
+
+  // Reveal animation
+  document.querySelectorAll('.section').forEach(sec => {
+    gsap.from(sec, {
+      opacity: 0,
+      y: 30,
+      duration: 0.8,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: sec, start: 'top 85%' }
+    });
+  });
+
+  // ==================== POPOVERS ====================
+  function togglePop(i) {
+    const p = document.getElementById('pop-' + i);
+    document.querySelectorAll('.big-num-popover.open').forEach(el => {
+      if (el.id !== 'pop-' + i) el.classList.remove('open');
+    });
+    p.classList.toggle('open');
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.classList.contains('big-num-footnote')) {
+      document.querySelectorAll('.big-num-popover.open').forEach(el => el.classList.remove('open'));
+    }
+  });
+
+  // ==================== LIVE RATE TICK ====================
+  let rate = 92.47;
+  let rateHistory = [];
+  for (let i = 0; i < 49; i++) {
+    rateHistory.push(92 + Math.sin(i * 0.28) * 0.6 + (Math.random() - 0.5) * 0.35);
+  }
+  let lastUpdate = Date.now();
+
+  function fmtRu(n, dec = 0) {
+    return n.toLocaleString('ru-RU', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  function updateRate() {
+    const delta = (Math.random() - 0.5) * 0.3;
+    rate = Math.max(91.3, Math.min(93.5, rate + delta));
+    rateHistory.push(rate);
+    if (rateHistory.length > 49) rateHistory.shift();
+    lastUpdate = Date.now();
+
+    const rEl = document.getElementById('rate-hero');
+    const rTick = document.getElementById('tick-rate');
+    const rCta = document.getElementById('cta-rate');
+    if (rEl) rEl.textContent = rate.toFixed(2);
+    if (rTick) rTick.textContent = rate.toFixed(2);
+    if (rCta) rCta.textContent = rate.toFixed(2);
+
+    const d = document.getElementById('rate-delta-hero');
+    if (d) {
+      const sign = delta >= 0 ? '+' : '';
+      d.textContent = `${sign}${delta.toFixed(2)} ${delta >= 0 ? '▴' : '▾'}`;
+      d.className = 'rate-delta ' + (delta >= 0 ? 'up' : 'down');
+    }
+
+    drawSparkline();
+    updateBreakdown();
+  }
+
+  function updateUpdatedLabel() {
+    const s = Math.floor((Date.now() - lastUpdate) / 1000);
+    const label = `обновлён ${s}с назад`;
+    const a = document.getElementById('rate-updated-hero');
+    const b = document.getElementById('tick-updated');
+    if (a) a.textContent = label;
+    if (b) b.textContent = label;
+  }
+
+  function drawSparkline() {
+    const svg = document.getElementById('sparkline');
+    if (!svg) return;
+    const w = 400, h = 54;
+    const min = Math.min(...rateHistory), max = Math.max(...rateHistory);
+    const range = Math.max(max - min, 0.3);
+    const points = rateHistory.map((v, i) => {
+      const x = (i / (rateHistory.length - 1)) * w;
+      const y = h - ((v - min) / range) * (h - 8) - 4;
+      return [x, y];
+    });
+    const d = points.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const area = d + ` L${w} ${h} L0 ${h} Z`;
+    svg.querySelector('path.line').setAttribute('d', d);
+    svg.querySelector('path.area').setAttribute('d', area);
+    const end = points[points.length - 1];
+    const dot = svg.querySelector('circle.dot-end');
+    dot.setAttribute('cx', end[0]); dot.setAttribute('cy', end[1]);
+  }
+
+  setInterval(updateRate, 16000);
+  setInterval(updateUpdatedLabel, 1000);
+  drawSparkline();
+
+  // ==================== STATS TICK ====================
+  let txnToday = 1284;
+  let volToday = 118432000;
+  setInterval(() => {
+    const addTxn = Math.floor(Math.random() * 4) + 1;
+    txnToday += addTxn;
+    volToday += addTxn * (Math.floor(Math.random() * 200000) + 50000);
+    const t = document.getElementById('stat-txn');
+    const v = document.getElementById('stat-vol');
+    const d = document.getElementById('stat-txn-delta');
+    const ops = document.getElementById('tick-ops');
+    if (t) t.textContent = fmtRu(txnToday);
+    if (v) v.textContent = fmtRu(volToday);
+    if (d) d.textContent = `+${addTxn + Math.floor(Math.random()*20)} за последнюю минуту`;
+    if (ops) ops.textContent = fmtRu(txnToday);
+  }, 4200);
+
+  // ==================== TXN FEED ====================
+  const txnList = document.getElementById('txn-list');
+  const txnPool = [
+    { time: '14:47:22', id: 'tx_01J8X4K3M7', amount: '+125.80 USDT' },
+    { time: '14:46:58', id: 'tx_01J8X4K2Q4', amount: '+78.32 USDT' },
+    { time: '14:46:41', id: 'tx_01J8X4K1R8', amount: '+204.17 USDT' },
+    { time: '14:46:19', id: 'tx_01J8X4K0S3', amount: '+52.08 USDT' },
+    { time: '14:45:54', id: 'tx_01J8X4JZT5', amount: '+1 240.75 USDT' },
+    { time: '14:45:32', id: 'tx_01J8X4JYW2', amount: '+318.42 USDT' },
+  ];
+
+  function renderTxn() {
+    txnList.innerHTML = '';
+    txnPool.slice(0, 6).forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'txn-row';
+      row.innerHTML = `
+        <span class="txn-status"></span>
+        <span class="txn-time">${t.time}</span>
+        <span class="txn-id">${t.id}</span>
+        <span class="txn-amount">${t.amount}</span>
+      `;
+      txnList.appendChild(row);
+    });
+  }
+  renderTxn();
+
+  function addTxn() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+    const id = 'tx_01J8X4' + chars[Math.floor(Math.random()*chars.length)] + chars[Math.floor(Math.random()*chars.length)] + Math.floor(Math.random()*9);
+    const amt = (Math.random() * 800 + 40).toFixed(2);
+    txnPool.unshift({ time: `${hh}:${mm}:${ss}`, id, amount: `+${amt} USDT` });
+    txnPool.pop();
+    renderTxn();
+    const first = txnList.firstElementChild;
+    if (first) first.classList.add('new');
+  }
+  setInterval(addTxn, 4800);
+
+  // ==================== BREAKDOWN (LIVE) ====================
+  const bdSlider = document.getElementById('bd-slider');
+  function updateBreakdown() {
+    if (!bdSlider) return;
+    const amount = parseInt(bdSlider.value);
+    const fxRate = rate * 1.025; // show customer-facing fixed rate (ЦБ + spread)
+    const gross = amount / fxRate;
+    const feePct = 1.9;
+    const fee = gross * (feePct / 100);
+    const net = gross - fee;
+    const etaMin = 40 + Math.floor(Math.random() * 15);
+    document.getElementById('bd-amount').textContent = fmtRu(amount);
+    document.getElementById('r-pay').textContent = fmtRu(amount, 2) + ' ₽';
+    document.getElementById('r-rate').textContent = fxRate.toFixed(2) + ' ₽/USDT';
+    document.getElementById('r-gross').textContent = gross.toFixed(2) + ' USDT';
+    document.getElementById('r-fee').textContent = '−' + fee.toFixed(2) + ' USDT';
+    document.getElementById('r-net').textContent = net.toFixed(2) + ' USDT';
+    document.getElementById('r-eta').textContent = `через ~${etaMin} минут`;
+  }
+  if (bdSlider) bdSlider.addEventListener('input', updateBreakdown);
+  updateBreakdown();
+
+  // ==================== CALCULATOR ====================
+  let calcSphere = 'saas';
+  let calcDirection = 'in';
+
+  const sphereRates = { saas: 1.90, vpn: 2.00, edu: 1.85, market: 2.10 };
+  const directionDelta = { in: 0, both: 0.10, out: 0.15 };
+
+  function setupSeg(groupId, setter) {
+    const group = document.getElementById(groupId);
+    group.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        setter(btn.dataset.val);
+        updateCalc();
+      });
+    });
+  }
+  setupSeg('seg-sphere', v => calcSphere = v);
+  setupSeg('seg-direction', v => calcDirection = v);
+
+  const calcSlider = document.getElementById('calc-slider-vol');
+  calcSlider.addEventListener('input', updateCalc);
+
+  function updateCalc() {
+    const vol = parseInt(calcSlider.value);
+    let baseRate = sphereRates[calcSphere] + directionDelta[calcDirection];
+    // volume discount
+    if (vol >= 50000000) baseRate -= 0.10;
+    else if (vol >= 20000000) baseRate -= 0.05;
+    baseRate = Math.max(1.75, baseRate);
+
+    const monthCost = vol * baseRate / 100;
+    const yearCost = monthCost * 12;
+    const usdt = (vol - monthCost) / (rate * 1.025);
+
+    document.getElementById('calc-vol').textContent = fmtRu(vol);
+    document.getElementById('calc-vol-label').textContent = fmtRu(vol) + ' ₽';
+    document.getElementById('calc-rate-mono').textContent = baseRate.toFixed(2) + '%';
+    document.getElementById('calc-r-vol').textContent = fmtRu(vol) + ' ₽';
+    document.getElementById('calc-r-rate').textContent = baseRate.toFixed(2) + '%';
+    document.getElementById('calc-r-month').textContent = '−' + fmtRu(Math.round(monthCost)) + ' ₽';
+    document.getElementById('calc-r-usdt').textContent = fmtRu(Math.round(usdt)) + ' USDT';
+    document.getElementById('calc-r-year').textContent = fmtRu(Math.round(yearCost)) + ' ₽';
+
+    // badge
+    const badge = document.getElementById('calc-badge');
+    if (vol >= 50000000) { badge.textContent = 'ENTERPRISE'; }
+    else if (vol >= 20000000) { badge.textContent = 'VOLUME'; }
+    else { badge.textContent = 'БАЗА'; }
+
+    // comparison
+    const marketRate = 3.0;
+    const savings = Math.round((1 - baseRate / marketRate) * 100);
+    document.getElementById('calc-comparison').textContent = `На ${savings}% дешевле среднего рынка (3.0%)`;
+  }
+  updateCalc();
+
+  // ==================== FAQ ====================
+  const faqData = [
+    {
+      q: 'Подходит ли X-Hub для SaaS с ежемесячной подпиской?',
+      a: `<p>Да. <strong>SaaS — один из наших профильных сегментов.</strong> Регулярные списания через СБП технически возможны, но в России работают через согласие клиента на каждую оплату (СБП-autopay пока ограничен). Мы помогаем выстроить flow: клиент оплачивает подписку по одному нажатию, уведомление приходит за 3 дня до конца периода, продление — одним касанием.</p>
+              <p>Средняя ставка для SaaS — <span class="mono-inline">1.85–1.95%</span> в зависимости от среднего чека. Webhook'и по всем событиям (оплата, отмена, возврат) — прямо в ваш backend.</p>`
+    },
+    {
+      q: 'Что происходит, если курс резко изменился между подтверждением оплаты и settlement?',
+      a: `<p><strong>Курс фиксируется в момент операции</strong>, а не в момент settlement. Мерчант видит в кабинете «курс на момент транзакции» — это именно тот, по которому рассчитано зачисление USDT. Если курс двигается между фиксацией и settlement — это уже наш риск, не ваш.</p>
+              <p>Под капотом работает 5-минутный hold: если за 5 минут оплата не подтверждена СБП, котировка истекает, клиент видит сообщение «курс обновлён» и подтверждает заново. На витрине об этом писать не нужно — для мерчанта это выглядит как «всё зачислилось ровно столько, сколько показали».</p>`
+    },
+    {
+      q: 'Можно ли работать с ИП или только с юрлицами?',
+      a: `<p>Работаем <strong>с юрлицами вне РФ</strong> (Кипр, ОАЭ, Армения, Казахстан, Сербия — типовые юрисдикции наших мерчантов). С российскими ИП и ООО напрямую не работаем — у нас договор с зарубежным юрлицом, это не укладывается.</p>
+              <p>Если вы пока на российском ИП, но планируете релокацию или уже оформляете иностранное юрлицо — напишите нам, мы разберём схему. Часто у предпринимателя из нашего ICP параллельно существует и РФ-юрлицо (для внутренних операций), и зарубежное (для приёма платежей через нас) — это нормальная конфигурация.</p>`
+    },
+    {
+      q: 'Как быстро я получу USDT после оплаты клиента?',
+      a: `<p><strong>Медианное время settlement — 47 минут</strong> от подтверждения СБП до зачисления USDT на ваш кошелёк. 90% операций — до 90 минут. Settlement — T+0, в день транзакции, в том числе ночью и в выходные (СБП работает круглосуточно).</p>
+              <p>Исключение — технические окна у партнёра по ликвидности (редкое, 04:00–05:30 МСК). В эти моменты в кабинете видна статусная строка с ETA. Деньги не теряются, просто зачисление сдвигается на 30–90 минут.</p>`
+    },
+    {
+      q: 'Какие сети USDT поддерживаете?',
+      a: `<p>Вывод в USDT — через сети <span class="mono-inline">TRC-20</span> (основная, комиссия сети минимальная), <span class="mono-inline">ERC-20</span> и <span class="mono-inline">TON</span>. Выбираете сеть на этапе онбординга, можно менять в кабинете.</p>
+              <p>Рекомендуем TRC-20 для повседневных выводов (быстро и дёшево) и ERC-20 для крупных разовых переводов на биржи. Все адреса кошельков валидируются перед первым использованием — чтобы исключить опечатку.</p>`
+    },
+    {
+      q: 'Что с комиссией банка клиента? Он увидит что-то сверх цены товара?',
+      a: `<p>Нет. <strong>СБП не берёт комиссию с плательщика</strong> — клиент видит ровно ту сумму, которую вы выставили. Это одно из главных преимуществ СБП перед эквайрингом. Клиент открывает банковское приложение, подтверждает платёж отпечатком или face id, видит списание «10 000 ₽ — X-Hub / ваш магазин».</p>
+              <p>Вся наша комиссия берётся с вашей стороны (из суммы, которую зачисляем в USDT). Комиссия X-Hub никогда не перекладывается на клиента — это ломает UX оплаты и нарушает правила СБП.</p>`
+    },
+    {
+      q: 'Как считается возврат (refund) клиенту?',
+      a: `<p>Возврат инициируется из кабинета — частичный или полный. Клиент получает рубли обратно на тот же счёт, с которого платил, в течение <strong>15 минут — 2 часов</strong> (зависит от его банка).</p>
+              <p>По курсу: если курс изменился между оплатой и возвратом — вы возвращаете ту же рублёвую сумму, что и получил клиент. Разницу в USDT покрывает X-Hub, если возврат в течение 7 дней с момента оплаты. После 7 дней — курс на момент возврата, разницу списываем с вашего USDT-баланса. Это прописано в договоре отдельным пунктом.</p>`
+    },
+    {
+      q: 'Есть ли тестовое окружение? Можно ли «потрогать» до договора?',
+      a: `<p>Документация публичная — <a href="https://docs.x-hub.online" target="_blank">docs.x-hub.online</a>. Там спецификация API, примеры webhook-payload'ов, SDK для Node.js/PHP/Python, пошаговая интеграция. Это можно изучить до звонка.</p>
+              <p><strong>Боевое и тестовое окружение открываем после договора</strong> — одновременно, в один день. Это осознанное решение: мы не хотим, чтобы кто-то интегрировался «в стол» без планов запуска. Sandbox «для поиграть» у нас нет — зато первая боевая транзакция проходит в среднем за 4 часа после подписания.</p>`
+    },
+    {
+      q: 'Что с бухгалтерией? Как отчитываться об операциях?',
+      a: `<p>В кабинете — <strong>выгрузка в CSV / Excel / JSON</strong> по любому периоду. По каждой операции: дата, ID, сумма в ₽, курс, брутто USDT, комиссия X-Hub, нетто USDT, статус, сеть вывода.</p>
+              <p>Бухгалтер обычно работает по колонкам «сумма в ₽» и «комиссия X-Hub» — этого достаточно для закрытия периода и актов. USDT-конверсия отображается справочно. Если нужны дополнительные поля для вашей учётной системы — говорим на онбординге, добавляем в экспорт.</p>`
+    },
+    {
+      q: 'У меня обменник в СНГ (Армения / Казахстан / Кыргызстан). Можно ли подключиться?',
+      a: `<p>Да, но по отдельной схеме. Обменники СНГ подключаются <strong>через нашего партнёра с лицензией финансовой деятельности</strong> в соответствующей юрисдикции. Это закрывает риски по ст. 172.3 и 174 УК РФ — не декларативно, а через договор с лицензированной стороной.</p>
+              <p>Процесс: отдельная форма онбординга → звонок с юристом партнёра → договорная схема → интеграция. Срок — 3–7 рабочих дней против 1 дня у стандартных мерчантов. Пишите <a href="mailto:partners@x-hub.online">partners@x-hub.online</a>, расскажем детали.</p>`
+    },
+    {
+      q: 'Что если вдруг провайдер отвалился / СБП упала / у X-Hub инцидент?',
+      a: `<p>Первое, что происходит — <strong>вы узнаёте от нас в течение 5 минут</strong>, а не от клиента через час. Уведомление приходит в Telegram технического контакта и на почту, с ETA восстановления и описанием, какие операции затронуты.</p>
+              <p>Висящие транзакции идут по одному из трёх сценариев: (1) провайдер восстановился — операция завершается автоматически; (2) истёк hold — возврат рублей клиенту; (3) требуется ручное решение — эскалация инженеру, разбор с вами. Пост-мортем по каждому инциденту — в changelog, с детальным timeline.</p>`
+    },
+    {
+      q: 'Почему вы не показываете логотипы клиентов на сайте?',
+      a: `<p>Потому что <strong>пока нечего показывать так, чтобы было честно</strong>. У нас один боевой мерчант, второго берём осознанно. Лепить «500+ компаний в 40 странах» — это то, что мы называем «серый обменник в костюме банка». Не хотим так.</p>
+              <p>Как только появятся кейсы, которые можно показать с цифрами (а не с красивыми лого) — опубликуем. Пока — только то, что можем доказать: saga, код ошибок, время ответа, публичный changelog, открытая документация. «Опт аут из мистики, опт ин в механизм» — это про нас буквально.</p>`
+    }
+  ];
+
+  const faqGrid = document.getElementById('faq-grid');
+  faqData.forEach((item, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const el = document.createElement('div');
+    el.className = 'faq-item';
+    el.innerHTML = `
+      <div class="faq-q">
+        <span class="faq-q-num">${num}</span>
+        <span class="faq-q-text">${item.q}</span>
+        <span class="faq-q-icon">+</span>
+      </div>
+      <div class="faq-a">
+        <div class="faq-a-inner">${item.a}</div>
+      </div>
+    `;
+    el.querySelector('.faq-q').addEventListener('click', () => {
+      el.classList.toggle('open');
+    });
+    faqGrid.appendChild(el);
+  });
+
+  // Open first FAQ by default for engagement
+  if (faqGrid.firstElementChild) faqGrid.firstElementChild.classList.add('open');
+
+</script>
+
+</body>
+</html>

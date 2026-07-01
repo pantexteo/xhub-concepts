@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>X-HUB — Каждый рубль на виду</title>
+<meta name="description" content="Касса для онлайн-бизнеса: ₽ по СБП на входе, USDT на выходе. Курс и комиссия — на экране до каждой транзакции." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0A0A0B;
+    --bg-elev: #101013;
+    --surface: #141418;
+    --surface-2: #1C1C21;
+    --line: #26262C;
+    --line-2: #34343C;
+    --ink: #F2F2F0;
+    --mute: #6E6E72;
+    --mute-2: #48484E;
+    --accent: #C6FF5A;
+    --accent-dim: #8FB840;
+    --signal-red: #FF5A50;
+    --signal-green: #5AFFA0;
+    --mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: auto; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+  .lenis.lenis-stopped { overflow: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    cursor: none;
+  }
+  /* keep native cursor on inputs so users can type */
+  input, textarea, select { cursor: text; }
+  button, a, .magnet { cursor: none; }
+
+  .mono { font-family: var(--mono); font-feature-settings: "tnum" 1, "zero" 1; }
+  .accent { color: var(--accent); }
+  .mute { color: var(--mute); }
+  .up { color: var(--signal-green); }
+  .down { color: var(--signal-red); }
+  a { color: inherit; text-decoration: none; }
+
+  /* ================= PRE-LOADER ================= */
+  #loader {
+    position: fixed; inset: 0; z-index: 200;
+    background: var(--bg);
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 28px;
+    transition: opacity .6s ease, visibility .6s ease;
+    display: none;
+  }
+  html.js-anim #loader { display: flex; }
+  #loader::before {
+    /* CRT scanlines */
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(198, 255, 90, 0.02) 0px,
+      rgba(198, 255, 90, 0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    animation: scanline 6s linear infinite;
+    opacity: .7;
+  }
+  @keyframes scanline {
+    from { transform: translateY(-3px); }
+    to   { transform: translateY(3px); }
+  }
+  #loader .ascii {
+    font-family: var(--mono);
+    font-size: 12px; line-height: 1.15;
+    color: var(--accent);
+    white-space: pre;
+    text-shadow: 0 0 8px rgba(198,255,90,0.35);
+    opacity: 0;
+  }
+  #loader .ascii-line {
+    display: block;
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  #loader .counter {
+    font-family: var(--mono);
+    font-size: 13px; letter-spacing: 0.08em;
+    color: var(--mute);
+  }
+  #loader .counter .num { color: var(--ink); }
+  #loader .bar {
+    width: 220px; height: 2px;
+    background: var(--line);
+    position: relative; overflow: hidden;
+  }
+  #loader .bar span {
+    position: absolute; inset: 0 100% 0 0;
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(198,255,90,0.6);
+  }
+  #loader.done { opacity: 0; visibility: hidden; }
+
+  /* reveal mask */
+  #reveal-mask {
+    position: fixed; left: 0; right: 0; bottom: 0; top: 0;
+    background: var(--bg);
+    z-index: 190;
+    transform-origin: bottom;
+    pointer-events: none;
+    display: none;
+  }
+  html.js-anim #reveal-mask { display: block; }
+
+  /* ================= CUSTOM CURSOR ================= */
+  #cursor {
+    position: fixed; top: 0; left: 0;
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--accent);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 999;
+    mix-blend-mode: difference;
+    transition: width .22s ease, height .22s ease, border-color .22s ease, background .22s ease;
+    will-change: transform;
+  }
+  #cursor-dot {
+    position: fixed; top: 0; left: 0;
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--accent);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1000;
+    mix-blend-mode: difference;
+    will-change: transform;
+  }
+  #cursor.is-hover { width: 54px; height: 54px; background: rgba(198,255,90,0.06); }
+  #cursor.is-text  { width: 6px; height: 22px; border-radius: 2px; }
+
+  /* ================= TOP TICKER BAR ================= */
+  .ticker-bar {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 28px; background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden; z-index: 95;
+    display: flex; align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .ticker-track {
+    display: flex; gap: 48px; white-space: nowrap;
+    animation: tkscroll 60s linear infinite;
+    padding-left: 100%;
+    will-change: transform;
+  }
+  @keyframes tkscroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+  .ticker-item { display: inline-flex; gap: 8px; color: var(--mute); }
+  .ticker-item strong { color: var(--ink); font-weight: 500; }
+  .ticker-item .pulse {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); margin-right: 6px;
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ================= NAV ================= */
+  nav {
+    position: fixed; top: 28px; left: 0; right: 0;
+    padding: 14px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(10, 10, 11, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+    z-index: 90;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-weight: 600;
+    font-size: 13px; letter-spacing: 0.06em;
+  }
+  .brand-dot {
+    width: 8px; height: 8px; background: var(--accent);
+    border-radius: 2px;
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+  .nav-links { display: flex; gap: 28px; font-size: 13px; }
+  .nav-links a { color: var(--mute); transition: color .15s; position: relative; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-links a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -6px;
+    height: 1px; background: var(--accent);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .25s ease;
+  }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav-cta {
+    padding: 8px 14px;
+    border: 1px solid var(--line-2);
+    font-family: var(--mono); font-size: 12px;
+    color: var(--ink); transition: all .2s;
+  }
+  .nav-cta:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ================= LAYOUT ================= */
+  main {
+    padding-top: 90px;
+    max-width: 1440px; margin: 0 auto;
+    padding-left: 32px; padding-right: 32px;
+    position: relative; z-index: 1;
+  }
+
+  /* ================= HERO ================= */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 48px;
+    padding-top: 56px;
+    padding-bottom: 80px;
+    min-height: calc(100vh - 90px);
+    position: relative;
+  }
+  .hero-left { padding-top: 32px; }
+
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+  .hero-tag .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+  h1.hero-h1 {
+    font-family: var(--sans);
+    font-size: clamp(44px, 7vw, 92px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 0.96;
+    color: var(--ink);
+    margin-bottom: 28px;
+  }
+  .hero-h1 .split-line {
+    display: block; overflow: hidden;
+  }
+  .hero-h1 .split-inner {
+    display: inline-block;
+    will-change: transform;
+  }
+  html.js-anim .hero-h1 .split-inner { transform: translateY(110%); }
+  .hero-h1 .accent-line { color: var(--accent); }
+  .hero-sub {
+    font-size: 18px; line-height: 1.55;
+    color: var(--mute);
+    max-width: 520px;
+    margin-bottom: 36px;
+  }
+  html.js-anim .hero-sub { opacity: 0; transform: translateY(16px); }
+  .hero-sub strong { color: var(--ink); font-weight: 500; }
+
+  .hero-ctas { display: flex; gap: 12px; margin-bottom: 40px; }
+  html.js-anim .hero-ctas { opacity: 0; transform: translateY(16px); }
+
+  .btn-primary, .btn-secondary {
+    position: relative;
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 22px;
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 1px solid;
+    transition: color .2s ease, background .2s ease, border-color .2s ease;
+    overflow: hidden;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--bg);
+    border-color: var(--accent);
+  }
+  .btn-primary::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,0.35), transparent 60%);
+    opacity: 0; transition: opacity .2s;
+  }
+  .btn-primary:hover::before { opacity: 1; }
+  .btn-secondary {
+    background: transparent; color: var(--ink);
+    border-color: var(--line-2);
+  }
+  .btn-secondary:hover { border-color: var(--ink); }
+
+  .btn-primary .arrow,
+  .btn-secondary .arrow {
+    display: inline-block; transition: transform .25s ease;
+  }
+  .btn-primary:hover .arrow,
+  .btn-secondary:hover .arrow { transform: translateX(3px); }
+
+  .hero-tagline {
+    display: flex; align-items: center; gap: 14px;
+    padding-top: 24px;
+    border-top: 1px dashed var(--line-2);
+    color: var(--mute);
+    font-family: var(--mono); font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  html.js-anim .hero-tagline { opacity: 0; transform: translateY(16px); }
+  .hero-tagline strong { color: var(--ink); font-weight: 500; }
+  .hero-tagline .lead-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Ambient grid background in hero */
+  .hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(38, 38, 44, 0.5) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(38, 38, 44, 0.5) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at 70% 40%, rgba(0,0,0,0.8), transparent 70%);
+    -webkit-mask-image: radial-gradient(ellipse at 70% 40%, rgba(0,0,0,0.8), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .hero > * { position: relative; z-index: 1; }
+
+  /* ================= LIVE DASHBOARD ================= */
+  .dashboard {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    position: relative;
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,0.6);
+  }
+  .dashboard::before {
+    content: ""; position: absolute; inset: -1px;
+    border: 1px solid transparent;
+    background: linear-gradient(140deg, rgba(198,255,90,0.28), transparent 35%, transparent 65%, rgba(198,255,90,0.12)) border-box;
+    -webkit-mask:
+      linear-gradient(#000 0 0) padding-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .dashboard-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute);
+  }
+  .dashboard-title { display: flex; align-items: center; gap: 10px; }
+  .dashboard-title strong { color: var(--ink); font-weight: 500; letter-spacing: 0.08em; }
+  .status-live {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--accent);
+  }
+  .status-live .pulse {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse 1.4s infinite;
+  }
+  .dashboard-traffic-dots { display: flex; gap: 6px; }
+  .traffic-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--line-2);
+  }
+
+  .hero-rate-card {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rate-label {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .rate-updated { color: var(--mute-2); font-size: 10px; }
+  .rate-main {
+    display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px;
+  }
+  .rate-value {
+    font-family: var(--mono); font-size: 48px;
+    font-weight: 500; letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+  }
+  /* flip digit */
+  .digit {
+    display: inline-block; position: relative;
+    overflow: hidden;
+    height: 1em; line-height: 1;
+  }
+  .digit .d-inner {
+    display: block;
+    transition: transform .5s cubic-bezier(0.7,0,0.3,1);
+    will-change: transform;
+  }
+  .digit .d-inner span {
+    display: block; height: 1em; line-height: 1;
+  }
+  .digit.flash .d-inner span {
+    animation: flashText .6s ease;
+  }
+  @keyframes flashText {
+    0% { color: var(--accent); text-shadow: 0 0 10px rgba(198,255,90,0.7); }
+    100% { color: var(--ink); text-shadow: none; }
+  }
+  .rate-unit { font-family: var(--mono); font-size: 14px; color: var(--mute); }
+  .rate-delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--mono); font-size: 12px;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+  }
+  .rate-delta.up { color: var(--signal-green); border-color: rgba(90, 255, 160, 0.25); }
+
+  .spark-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 14px;
+  }
+  .spark-meta {
+    font-family: var(--mono); font-size: 10px; color: var(--mute);
+    display: flex; gap: 12px;
+  }
+  .sparkline { width: 100%; height: 56px; margin-top: 8px; display: block; }
+  .sparkline path.area { fill: rgba(198, 255, 90, 0.08); }
+  .sparkline path.line {
+    fill: none; stroke: var(--accent); stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 4px rgba(198, 255, 90, 0.4));
+  }
+  .sparkline circle.dot-end {
+    fill: var(--accent);
+    filter: drop-shadow(0 0 6px var(--accent));
+  }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    border-bottom: 1px solid var(--line);
+  }
+  .stat-cell {
+    padding: 16px 20px;
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+  .stat-cell:nth-child(2n) { border-right: none; }
+  .stat-cell:nth-child(3), .stat-cell:nth-child(4) { border-top: 1px solid var(--line); }
+  .stat-label {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--mute); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: var(--mono); font-size: 22px;
+    font-weight: 500; color: var(--ink);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-sub {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--mute-2); margin-top: 4px;
+  }
+
+  /* Recent transactions */
+  .recent-txn { padding: 16px 20px; overflow: hidden; }
+  .txn-header {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 12px;
+  }
+  .txn-list {
+    display: flex; flex-direction: column; gap: 6px;
+    position: relative;
+  }
+  .txn-row {
+    display: grid; grid-template-columns: auto 1fr auto auto;
+    gap: 12px; align-items: center;
+    font-family: var(--mono); font-size: 11px;
+    padding: 4px 0;
+    will-change: transform, opacity;
+  }
+  .txn-time { color: var(--mute-2); }
+  .txn-id { color: var(--mute); }
+  .txn-amount { color: var(--ink); text-align: right; }
+  .txn-status {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 4px var(--accent);
+  }
+  .txn-row.enter {
+    animation: txnEnter .55s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes txnEnter {
+    0%   { opacity: 0; transform: translateY(-12px); background: rgba(198,255,90,0.12); }
+    60%  { background: rgba(198,255,90,0.08); }
+    100% { opacity: 1; transform: translateY(0); background: transparent; }
+  }
+
+  /* ================= SECTION HEADERS ================= */
+  .section {
+    padding: 120px 0;
+    border-top: 1px solid var(--line);
+    position: relative;
+  }
+  .section-header {
+    display: grid; grid-template-columns: 1fr 2fr; gap: 48px;
+    margin-bottom: 56px; align-items: end;
+  }
+  .section-label {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--mute);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::before {
+    content: ''; width: 24px; height: 1px;
+    background: var(--accent);
+  }
+  .section-title {
+    font-family: var(--sans); font-size: clamp(32px, 4vw, 52px);
+    font-weight: 600; letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .section-title .hl { color: var(--accent); }
+
+  /* ================= SAGA SECTION (scroll-driven) ================= */
+  .saga-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .saga-diagram-wrap {
+    padding: 44px 36px;
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+  .saga-svg { width: 100%; height: 360px; overflow: visible; }
+  .saga-node-g .n-rect {
+    fill: var(--surface-2);
+    stroke: var(--line-2);
+    stroke-width: 1;
+    transition: stroke .3s, filter .3s;
+  }
+  .saga-node-g.active .n-rect {
+    stroke: var(--accent);
+    filter: drop-shadow(0 0 16px rgba(198,255,90,0.45));
+  }
+  .saga-node-g .n-label {
+    fill: var(--mute);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .saga-node-g .n-value {
+    fill: var(--ink);
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .saga-node-g.active .n-value { fill: var(--accent); }
+  .saga-node-g .n-currency {
+    fill: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .saga-node-g .n-actor {
+    fill: var(--mute-2);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .saga-path {
+    fill: none;
+    stroke: var(--line-2);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+  }
+  .saga-path-active {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 6px rgba(198,255,90,0.6));
+  }
+  .saga-runner {
+    fill: var(--accent);
+    filter: drop-shadow(0 0 10px rgba(198,255,90,0.9));
+  }
+
+  .saga-log-wrap {
+    padding: 24px 28px;
+    background: var(--bg-elev);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+    position: relative;
+    min-height: 360px;
+  }
+  .saga-log-wrap::before {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(198, 255, 90, 0.015) 0 1px,
+      transparent 1px 3px
+    );
+    pointer-events: none;
+  }
+  .saga-log-head {
+    display: flex; justify-content: space-between;
+    color: var(--mute);
+    font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .saga-log-row {
+    display: grid;
+    grid-template-columns: 72px 88px 1fr;
+    gap: 14px;
+  }
+  html.js-anim .saga-log-row { opacity: 0; transform: translateY(4px); }
+  .saga-log-row .t { color: var(--mute-2); }
+  .saga-log-row .tag { color: var(--accent); }
+  .saga-log-row .tag.ok { color: var(--signal-green); }
+  .saga-log-row .tag.warn { color: var(--signal-red); }
+  .saga-log-row .msg { color: var(--ink); }
+  .saga-log-row .msg .dim { color: var(--mute); }
+
+  /* ================= PILLARS ================= */
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .pillar {
+    background: rgba(20, 20, 24, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    padding: 32px 28px;
+    display: flex; flex-direction: column;
+    min-height: 320px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .4s cubic-bezier(.16,1,.3,1), border-color .3s ease, box-shadow .4s ease;
+  }
+  .pillar::before {
+    content: "";
+    position: absolute; inset: -1px;
+    border-radius: inherit;
+    background: radial-gradient(600px 200px at var(--mx, 50%) var(--my, 0%), rgba(198,255,90,0.12), transparent 50%);
+    opacity: 0;
+    transition: opacity .4s ease;
+    pointer-events: none;
+  }
+  .pillar::after {
+    content: ""; position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform .4s cubic-bezier(.16,1,.3,1);
+  }
+  .pillar:hover {
+    transform: translateY(-4px);
+    border-color: var(--line-2);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6);
+  }
+  .pillar:hover::before { opacity: 1; }
+  .pillar:hover::after { transform: scaleY(1); }
+
+  .pillar-num {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); letter-spacing: 0.12em;
+    margin-bottom: 24px;
+    display: flex; justify-content: space-between;
+  }
+  .pillar-num .tag-inline { color: var(--accent); font-size: 10px; }
+  .pillar-metric {
+    font-family: var(--mono); font-size: 44px;
+    font-weight: 500; color: var(--accent);
+    letter-spacing: -0.02em; line-height: 1;
+    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pillar-metric-sub {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute); margin-bottom: 24px;
+    letter-spacing: 0.04em;
+  }
+  .pillar-title {
+    font-family: var(--sans); font-size: 18px;
+    font-weight: 600; color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.3; margin-bottom: 12px;
+  }
+  .pillar-desc {
+    font-size: 14px; color: var(--mute);
+    line-height: 1.55;
+    margin-top: auto;
+  }
+  .pillar-proof {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--mute-2);
+    opacity: 0;
+    max-height: 0;
+    transition: opacity .3s ease, max-height .3s ease, padding-top .3s ease, margin-top .3s ease;
+  }
+  .pillar:hover .pillar-proof {
+    opacity: 1;
+    max-height: 80px;
+  }
+  .pillar-proof .k { color: var(--accent); }
+
+  .pillar-expand {
+    position: absolute; top: 14px; right: 14px;
+    width: 26px; height: 26px;
+    border: 1px solid var(--line-2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--mute); font-family: var(--mono); font-size: 14px;
+    transition: all .2s ease;
+    background: transparent;
+  }
+  .pillar:hover .pillar-expand { color: var(--accent); border-color: var(--accent); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,10,11,0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 180;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--line-2);
+    max-width: 640px; width: 90%;
+    padding: 40px;
+    transform: scale(.95) translateY(10px);
+    transition: transform .4s cubic-bezier(.16,1,.3,1);
+    position: relative;
+  }
+  .modal-overlay.active .modal { transform: scale(1) translateY(0); }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: none; border: 1px solid var(--line-2);
+    color: var(--mute); width: 32px; height: 32px;
+    font-family: var(--mono); font-size: 14px;
+  }
+  .modal-label {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--accent); letter-spacing: 0.14em;
+    text-transform: uppercase; margin-bottom: 16px;
+  }
+  .modal-title {
+    font-family: var(--sans); font-size: 28px;
+    font-weight: 600; letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  .modal-text { color: var(--mute); margin-bottom: 20px; line-height: 1.6; }
+  .modal-metric-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; margin-top: 24px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .modal-metric {
+    font-family: var(--mono);
+  }
+  .modal-metric .k { font-size: 10px; color: var(--mute); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .modal-metric .v { font-size: 22px; color: var(--accent); }
+
+  /* ================= CALCULATOR ================= */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .calc-controls, .calc-result {
+    background: var(--bg);
+    padding: 28px;
+  }
+  .calc-controls { background: var(--surface); }
+  .calc-label {
+    display: block;
+    font-family: var(--mono); font-size: 10px;
+    color: var(--mute); letter-spacing: 0.12em;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  .calc-seg {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--bg); border: 1px solid var(--line);
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .calc-seg button {
+    padding: 12px 8px;
+    background: transparent; color: var(--mute);
+    border: none; border-right: 1px solid var(--line);
+    font-family: var(--mono); font-size: 12px;
+    letter-spacing: 0.04em;
+    transition: color .2s;
+    position: relative;
+    z-index: 1;
+  }
+  .calc-seg button:last-child { border-right: none; }
+  .calc-seg .seg-pill {
+    position: absolute; top: 0; left: 0;
+    height: 100%; width: 33.333%;
+    background: var(--accent);
+    transition: transform .35s cubic-bezier(.65,0,.35,1);
+    z-index: 0;
+  }
+  .calc-seg button.active { color: var(--bg); font-weight: 600; }
+
+  .calc-slider-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .calc-slider-value {
+    font-family: var(--mono); font-size: 28px;
+    font-weight: 500; color: var(--ink);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-slider-unit {
+    font-family: var(--mono); font-size: 12px;
+    color: var(--mute); margin-left: 4px;
+  }
+  .calc-slider-range {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute-2);
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 2px;
+    background: var(--line-2);
+    outline: none;
+    margin-bottom: 22px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; background: var(--accent);
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px; background: var(--accent);
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .calc-result-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 16px; margin-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .calc-result-head .title {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--mute);
+  }
+  .calc-result-head .title strong { color: var(--ink); font-weight: 500; }
+  .calc-range-label {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--accent); letter-spacing: 0.08em;
+  }
+  .calc-big {
+    font-family: var(--mono); font-size: 56px;
+    font-weight: 500; letter-spacing: -0.03em;
+    color: var(--ink); line-height: 1;
+    font-variant-numeric: tabular-nums;
+    display: flex; align-items: baseline;
+  }
+  .calc-big .calc-lo, .calc-big .calc-hi { color: var(--accent); }
+  .calc-big .calc-sep { color: var(--mute-2); margin: 0 8px; font-weight: 300; }
+  .calc-big-unit {
+    font-family: var(--mono); font-size: 14px; color: var(--mute);
+    margin-top: 8px; letter-spacing: 0.04em;
+  }
+  .calc-big.pulse-on {
+    animation: resultPulse .7s ease;
+  }
+  @keyframes resultPulse {
+    0%   { text-shadow: 0 0 0 rgba(198,255,90,0); }
+    40%  { text-shadow: 0 0 22px rgba(198,255,90,0.5); }
+    100% { text-shadow: 0 0 0 rgba(198,255,90,0); }
+  }
+
+  .calc-breakdown {
+    margin-top: 28px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .calc-break-row {
+    display: grid; grid-template-columns: 110px 1fr auto;
+    align-items: center; gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+    font-family: var(--mono); font-size: 12px;
+  }
+  .calc-break-row:last-child { border-bottom: none; }
+  .calc-break-row .b-label { color: var(--mute); }
+  .calc-break-row .b-bar {
+    height: 6px; background: var(--line); position: relative;
+    overflow: hidden;
+  }
+  .calc-break-row .b-bar span {
+    display: block; height: 100%; background: var(--accent);
+    width: var(--w, 0%);
+    transition: width .6s cubic-bezier(.16,1,.3,1);
+  }
+  .calc-break-row.highlight .b-bar span {
+    background: var(--accent); box-shadow: 0 0 6px var(--accent);
+  }
+  .calc-break-row .b-value {
+    color: var(--ink); font-variant-numeric: tabular-nums;
+    text-align: right; min-width: 120px;
+  }
+  .calc-break-row .b-value.highlight { color: var(--accent); }
+  .calc-break-row.total { border-top: 1px solid var(--line-2); padding-top: 16px; margin-top: 8px; }
+  .calc-break-row.total .b-label { color: var(--ink); font-weight: 500; }
+  .calc-break-row.total .b-value { color: var(--ink); font-size: 14px; font-weight: 600; }
+  .calc-note {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--mute-2); margin-top: 20px;
+    padding-top: 16px; border-top: 1px solid var(--line);
+    line-height: 1.6; letter-spacing: 0.02em;
+  }
+
+  /* ================= ERROR DEMO ================= */
+  .error-demo {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+    margin-top: 48px;
+    align-items: stretch;
+  }
+  .err-card {
+    background: var(--bg);
+    border: 1px solid var(--signal-red);
+    padding: 24px 28px;
+    font-family: var(--mono);
+    font-size: 13px; line-height: 1.7;
+    position: relative;
+    overflow: hidden;
+    min-height: 240px;
+  }
+  .err-card::before {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 90, 80, 0.03) 0 1px,
+      transparent 1px 3px
+    );
+    pointer-events: none;
+    animation: scanline 5s linear infinite;
+  }
+  .err-card .err-head {
+    display: flex; justify-content: space-between;
+    color: var(--signal-red);
+    font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,90,80,0.3);
+  }
+  .err-card .err-line {
+    color: var(--ink);
+    white-space: pre-wrap;
+    min-height: 1.7em;
+  }
+  .err-card .err-line.muted { color: var(--mute); }
+  .err-card .err-line .tag-r { color: var(--signal-red); }
+  .err-card .caret {
+    display: inline-block; width: 8px; height: 14px;
+    background: var(--accent); vertical-align: middle;
+    margin-left: 2px;
+    animation: caret 0.6s step-end infinite;
+  }
+  @keyframes caret {
+    0%, 50% { opacity: 1; }
+    50.01%, 100% { opacity: 0; }
+  }
+  .err-annot {
+    padding: 24px 28px;
+    font-size: 15px; color: var(--mute);
+    line-height: 1.7;
+  }
+  .err-annot strong { color: var(--ink); }
+  .err-annot ul { list-style: none; margin-top: 16px; }
+  .err-annot li {
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--line);
+    font-family: var(--mono); font-size: 12px;
+  }
+  .err-annot li::before {
+    content: "→ "; color: var(--accent); margin-right: 6px;
+  }
+
+  /* ================= FAQ ================= */
+  .faq-list { border-top: 1px solid var(--line); }
+  .faq-item { border-bottom: 1px solid var(--line); }
+  .faq-q {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 22px 0; cursor: none;
+    font-size: 17px; font-weight: 500;
+    transition: color .15s;
+  }
+  .faq-q:hover { color: var(--accent); }
+  .faq-q .num {
+    font-family: var(--mono); font-size: 12px;
+    color: var(--mute); margin-right: 20px;
+    letter-spacing: 0.06em;
+  }
+  .faq-q .q-text { flex: 1; }
+  .faq-q .icon {
+    font-family: var(--mono); font-size: 14px;
+    color: var(--mute);
+    transition: transform .25s;
+  }
+  .faq-item.open .faq-q .icon { transform: rotate(45deg); color: var(--accent); }
+  .faq-a {
+    max-height: 0; overflow: hidden;
+    transition: max-height .35s ease, padding .35s ease;
+    color: var(--mute); font-size: 15px; line-height: 1.6;
+    padding: 0 0 0 60px;
+  }
+  .faq-item.open .faq-a { max-height: 400px; padding: 0 0 28px 60px; }
+
+  /* ================= FINAL CTA ================= */
+  .final-cta {
+    padding: 140px 0;
+    text-align: center;
+    position: relative;
+  }
+  .final-cta::before {
+    content: ""; position: absolute;
+    left: 50%; top: 50%;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(198,255,90,0.12), transparent 60%);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.7; transform: translate(-50%,-50%) scale(1); }
+    50%      { opacity: 1;   transform: translate(-50%,-50%) scale(1.08); }
+  }
+  .final-cta h2 {
+    font-family: var(--sans); font-size: clamp(40px, 6vw, 72px);
+    font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1; margin-bottom: 24px;
+    position: relative;
+  }
+  .final-cta p {
+    font-size: 18px; color: var(--mute);
+    max-width: 520px; margin: 0 auto 36px;
+    position: relative;
+  }
+  .final-cta .btn-primary {
+    padding: 18px 32px; font-size: 14px;
+    position: relative;
+  }
+
+  /* ================= FOOTER + UPTIME ================= */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 60px 0 28px;
+  }
+  .uptime-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 24px 28px;
+    margin-bottom: 40px;
+  }
+  .uptime-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 18px;
+  }
+  .uptime-head .lbl {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--mute);
+  }
+  .uptime-head .lbl strong { color: var(--ink); font-weight: 500; }
+  .uptime-head .pct {
+    font-family: var(--mono); font-size: 14px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .uptime-bar {
+    display: grid;
+    grid-template-columns: repeat(60, 1fr);
+    gap: 3px; height: 28px;
+  }
+  .uptime-dot {
+    background: var(--accent);
+    box-shadow: 0 0 4px rgba(198,255,90,0.4);
+    position: relative;
+    transition: transform .2s;
+  }
+  .uptime-dot.warn { background: #6d7220; box-shadow: none; }
+  .uptime-dot.down { background: var(--signal-red); box-shadow: 0 0 4px rgba(255,90,80,0.5); }
+  .uptime-dot:hover { transform: scaleY(1.4); }
+  .uptime-tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg); border: 1px solid var(--line-2);
+    padding: 6px 10px;
+    font-family: var(--mono); font-size: 10px;
+    color: var(--ink); white-space: nowrap;
+    pointer-events: none;
+    opacity: 0; transition: opacity .15s;
+    z-index: 5;
+  }
+  .uptime-dot:hover .uptime-tooltip { opacity: 1; }
+
+  .footer-grid {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px; margin-bottom: 40px;
+  }
+  .footer-grid h4 {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--mute); margin-bottom: 16px;
+  }
+  .footer-grid a {
+    display: block; padding: 6px 0;
+    color: var(--mute); font-size: 14px;
+    transition: color .15s;
+  }
+  .footer-grid a:hover { color: var(--ink); }
+  .footer-bottom {
+    padding-top: 24px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--mute-2); letter-spacing: 0.04em;
+  }
+
+  /* reveal states — only hidden when GSAP is alive to animate them back */
+  html.js-anim .reveal { opacity: 0; transform: translateY(24px); }
+
+  /* fallback for small screens */
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; }
+    .saga-shell { grid-template-columns: 1fr; }
+    .saga-diagram-wrap { border-right: none; border-bottom: 1px solid var(--line); }
+    .pillars-grid { grid-template-columns: 1fr; }
+    .calc-grid { grid-template-columns: 1fr; }
+    .error-demo { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    body { cursor: auto; }
+    #cursor, #cursor-dot { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+<style>
+  /* DEBUG: force-show everything that was gated behind .js-anim */
+  html .hero-sub, html .hero-ctas, html .hero-tagline,
+  html .hero-h1 .split-inner,
+  html .reveal, html .saga-log-row {
+    opacity: 1 !important; transform: none !important;
+  }
+  html #loader, html #reveal-mask { display: none !important; }
+</style></head>
+<body>
+<div id="debug-banner" style="position:fixed;top:0;left:0;right:0;background:#C6FF5A;color:#0A0A0B;padding:8px 14px;z-index:99999;font:12px/1.4 ui-monospace,Menlo,monospace;text-align:left;border-bottom:1px solid #0A0A0B">
+  DEBUG · HTML loaded · <span id="dbg-gsap">checking gsap…</span> · <span id="dbg-lenis">checking lenis…</span> · <span id="dbg-hero">hero: offscreen</span>
+</div>
+<!-- script removed for debug -->
+
+<!-- ============= PRE-LOADER ============= -->
+<div id="loader" aria-hidden="true">
+  <pre class="ascii">
+<span class="ascii-line"> __   __    _  _  _   _  ____   </span>
+<span class="ascii-line"> \ \ / /   | || || | | || __ )  </span>
+<span class="ascii-line">  \ V /    | __ || | | ||  _ \  </span>
+<span class="ascii-line">  / . \    | ||_|| |_| || |_) | </span>
+<span class="ascii-line"> /_/ \_\   |_|   \___/ |____/  </span>
+  </pre>
+  <div class="counter"><span class="num" id="load-num">000</span>%  ·  BOOTING LIVE TERMINAL</div>
+  <div class="bar"><span id="load-bar"></span></div>
+</div>
+<div id="reveal-mask"></div>
+
+<!-- ============= CUSTOM CURSOR ============= -->
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+
+<!-- ============= TOP TICKER ============= -->
+<div class="ticker-bar" aria-hidden="true">
+  <div class="ticker-track">
+    <span class="ticker-item"><span class="pulse"></span>RUB/USDT <strong>92.54</strong> <span class="up">+0.12%</span></span>
+    <span class="ticker-item">ЦБ <strong>92.38</strong> · СПРЕД <strong>+0.17%</strong></span>
+    <span class="ticker-item">TX TODAY <strong>4 821</strong></span>
+    <span class="ticker-item">AVG FEE <strong>1.92%</strong></span>
+    <span class="ticker-item">SETTLE <strong>12 СЕК</strong></span>
+    <span class="ticker-item">UPTIME 30D <strong class="up">99.98%</strong></span>
+    <span class="ticker-item"><span class="pulse"></span>RUB/USDT <strong>92.54</strong> <span class="up">+0.12%</span></span>
+    <span class="ticker-item">ЦБ <strong>92.38</strong> · СПРЕД <strong>+0.17%</strong></span>
+    <span class="ticker-item">TX TODAY <strong>4 821</strong></span>
+    <span class="ticker-item">AVG FEE <strong>1.92%</strong></span>
+    <span class="ticker-item">SETTLE <strong>12 СЕК</strong></span>
+    <span class="ticker-item">UPTIME 30D <strong class="up">99.98%</strong></span>
+  </div>
+</div>
+
+<!-- ============= NAV ============= -->
+<nav>
+  <a href="#" class="brand"><span class="brand-dot"></span>X-HUB</a>
+  <div class="nav-links">
+    <a href="#how">Как работает</a>
+    <a href="#pillars">Принципы</a>
+    <a href="#calc">Тариф</a>
+    <a href="#faq">Вопросы</a>
+  </div>
+  <a href="#cta" class="nav-cta magnet">Обсудить подключение →</a>
+</nav>
+
+<!-- ============= MAIN ============= -->
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-left">
+      <div class="hero-tag">
+        <span class="dot"></span>
+        <span>LIVE TERMINAL · v2.1 · 24 APR 2026</span>
+      </div>
+
+      <h1 class="hero-h1">
+        <span class="split-line"><span class="split-inner">Платежи должны</span></span>
+        <span class="split-line"><span class="split-inner">быть скучными.</span></span>
+        <span class="split-line"><span class="split-inner accent-line">Мы сделали скучно.</span></span>
+      </h1>
+
+      <p class="hero-sub">
+        <strong>Касса для онлайн-бизнеса.</strong> Клиенты платят рублями через СБП — вы получаете USDT на свой кошелёк. Курс и комиссия — на экране до каждой транзакции.
+      </p>
+
+      <div class="hero-ctas">
+        <a href="#cta" class="btn-primary magnet">
+          <span>Обсудить подключение</span>
+          <span class="arrow">→</span>
+        </a>
+        <a href="#how" class="btn-secondary magnet">
+          <span>Посмотреть как работает</span>
+          <span class="arrow">↓</span>
+        </a>
+      </div>
+
+      <div class="hero-tagline">
+        <span class="lead-dot"></span>
+        <span><strong>Каждый рубль на виду.</strong> Без сюрпризов с курсом.</span>
+      </div>
+    </div>
+
+    <!-- LIVE DASHBOARD -->
+    <div class="hero-right">
+      <div class="dashboard" id="dashboard">
+        <div class="dashboard-header">
+          <div class="dashboard-title">
+            <div class="dashboard-traffic-dots">
+              <span class="traffic-dot" style="background:#FF5F57"></span>
+              <span class="traffic-dot" style="background:#FEBC2E"></span>
+              <span class="traffic-dot" style="background:#28C840"></span>
+            </div>
+            <strong>X-HUB · TRADING DESK</strong>
+          </div>
+          <div class="status-live"><span class="pulse"></span><span>LIVE</span></div>
+        </div>
+
+        <div class="hero-rate-card">
+          <div class="rate-label">
+            <span>RUB / USDT · mid price</span>
+            <span class="rate-updated" id="rate-updated">updated 00:02s ago</span>
+          </div>
+          <div class="rate-main">
+            <div class="rate-value" id="rate-value">
+              <!-- filled by JS: digits as flip spans -->
+            </div>
+            <span class="rate-unit">₽ / 1 USDT</span>
+            <span class="rate-delta up" id="rate-delta">↗ +0.12%</span>
+          </div>
+          <svg class="sparkline" id="sparkline" viewBox="0 0 400 60" preserveAspectRatio="none">
+            <path class="area" id="spark-area" d=""></path>
+            <path class="line" id="spark-line" d=""></path>
+            <circle class="dot-end" id="spark-dot" cx="0" cy="0" r="3"></circle>
+          </svg>
+          <div class="spark-row">
+            <div class="spark-meta">
+              <span>24h HIGH <span class="mono accent">92.71</span></span>
+              <span>LOW <span class="mono">92.12</span></span>
+            </div>
+            <div class="spark-meta"><span>n=30</span></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-cell">
+            <div class="stat-label">Транзакций сегодня</div>
+            <div class="stat-value mono" data-count="4821">0</div>
+            <div class="stat-sub">+12% vs вчера</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Средняя комиссия</div>
+            <div class="stat-value mono" data-count="1.92" data-decimals="2" data-suffix="%">0</div>
+            <div class="stat-sub">X-Hub fee · ₽</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Settlement, сек</div>
+            <div class="stat-value mono" data-count="12">0</div>
+            <div class="stat-sub">p50 за 24 часа</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Uptime 30d</div>
+            <div class="stat-value mono" data-count="99.98" data-decimals="2" data-suffix="%">0</div>
+            <div class="stat-sub"><span class="up">● operational</span></div>
+          </div>
+        </div>
+
+        <div class="recent-txn">
+          <div class="txn-header">
+            <span>LIVE FEED · последние транзакции</span>
+            <span>5 / ∞</span>
+          </div>
+          <div class="txn-list" id="txn-list">
+            <!-- rows injected by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================ HOW IT WORKS (SAGA) ================ -->
+  <section class="section" id="how">
+    <div class="section-header">
+      <div class="section-label">01 · механизм</div>
+      <h2 class="section-title reveal">
+        Одна транзакция. <span class="hl">Три шага.</span> Всё в лог.
+      </h2>
+    </div>
+
+    <div class="saga-shell reveal" id="saga">
+      <div class="saga-diagram-wrap">
+        <svg class="saga-svg" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet">
+          <!-- path baseline -->
+          <path class="saga-path" d="M 100 80 Q 300 80 300 180 Q 300 280 500 280" />
+          <!-- active drawn path (animated) -->
+          <path class="saga-path-active" id="saga-active-path"
+                d="M 100 80 Q 300 80 300 180 Q 300 280 500 280"
+                stroke-dasharray="1000" stroke-dashoffset="1000" />
+
+          <!-- runners (two glowing dots) -->
+          <circle class="saga-runner" id="runner-a" r="5" cx="100" cy="80"/>
+          <circle class="saga-runner" id="runner-b" r="3" cx="100" cy="80"/>
+
+          <!-- node 1: RUB client -->
+          <g class="saga-node-g" id="node-1" transform="translate(20 40)">
+            <rect class="n-rect" x="0" y="0" width="160" height="80" rx="2"/>
+            <text class="n-label" x="16" y="22">STEP · 01</text>
+            <text class="n-value" x="16" y="54">10 000</text>
+            <text class="n-currency" x="126" y="54">₽ СБП</text>
+            <text class="n-actor" x="16" y="72">КЛИЕНТ В РФ</text>
+          </g>
+
+          <!-- node 2: X-Hub -->
+          <g class="saga-node-g" id="node-2" transform="translate(220 140)">
+            <rect class="n-rect" x="0" y="0" width="160" height="80" rx="2"/>
+            <text class="n-label" x="16" y="22">STEP · 02</text>
+            <text class="n-value" x="16" y="54">X-HUB</text>
+            <text class="n-currency" x="16" y="68">fx_quote · hold 5m</text>
+            <text class="n-actor" x="16" y="-8">ШЛЮЗ</text>
+          </g>
+
+          <!-- node 3: USDT wallet -->
+          <g class="saga-node-g" id="node-3" transform="translate(420 240)">
+            <rect class="n-rect" x="0" y="0" width="160" height="80" rx="2"/>
+            <text class="n-label" x="16" y="22">STEP · 03</text>
+            <text class="n-value" x="16" y="54">105.51</text>
+            <text class="n-currency" x="126" y="54">USDT</text>
+            <text class="n-actor" x="16" y="72">ВАШ КОШЕЛЁК</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="saga-log-wrap">
+        <div class="saga-log-head">
+          <span>TXN · log stream</span>
+          <span id="saga-progress">0%</span>
+        </div>
+        <div id="saga-log">
+          <div class="saga-log-row" data-progress="0.05"><span class="t">09:41:12.104</span><span class="tag">fx.quote</span><span class="msg">rate <span class="dim">=</span> 92.54 · hold <span class="dim">=</span> 5m</span></div>
+          <div class="saga-log-row" data-progress="0.15"><span class="t">09:41:12.201</span><span class="tag">sbp.init</span><span class="msg">amount <span class="dim">=</span> 10 000 ₽ · qr <span class="dim">=</span> issued</span></div>
+          <div class="saga-log-row" data-progress="0.30"><span class="t">09:41:18.880</span><span class="tag ok">sbp.paid</span><span class="msg">tx_01J8X4K7 · fee <span class="dim">=</span> 192 ₽</span></div>
+          <div class="saga-log-row" data-progress="0.45"><span class="t">09:41:19.012</span><span class="tag">settle.in</span><span class="msg">rub_balance <span class="dim">+=</span> 9 808 ₽</span></div>
+          <div class="saga-log-row" data-progress="0.60"><span class="t">09:41:19.330</span><span class="tag">swap.exec</span><span class="msg">rate_lock <span class="dim">=</span> 92.54 · ok</span></div>
+          <div class="saga-log-row" data-progress="0.75"><span class="t">09:41:21.004</span><span class="tag">settle.out</span><span class="msg">usdt_amount <span class="dim">=</span> 105.51 · trc20</span></div>
+          <div class="saga-log-row" data-progress="0.90"><span class="t">09:41:21.412</span><span class="tag ok">tx.done</span><span class="msg">elapsed <span class="dim">=</span> 12s · commit</span></div>
+          <div class="saga-log-row" data-progress="1.00"><span class="t">09:41:21.500</span><span class="tag ok">webhook</span><span class="msg">status <span class="dim">=</span> 200 · retries <span class="dim">=</span> 0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error demo -->
+    <div class="error-demo">
+      <div class="err-card reveal" id="err-card">
+        <div class="err-head">
+          <span>ERROR · ПРОЗРАЧНО</span>
+          <span>txn_01J8X4KP</span>
+        </div>
+        <div id="err-stream"></div>
+      </div>
+      <div class="err-annot reveal">
+        <strong>Если что-то пошло не так — вы узнаёте от нас.</strong>
+        <p>Никаких «уточню и перезвоню». В кабинете — ровно одна строка: что сломалось, на каком шаге, что делать.</p>
+        <ul>
+          <li>провайдер отклонил на шаге fx_quote</li>
+          <li>средства не списаны — reverse.ok</li>
+          <li>можно попробовать заново, id для поддержки</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================ PILLARS ================ -->
+  <section class="section" id="pillars">
+    <div class="section-header">
+      <div class="section-label">02 · принципы</div>
+      <h2 class="section-title reveal">
+        Четыре обещания. <span class="hl">Ни одного «индивидуально».</span>
+      </h2>
+    </div>
+
+    <div class="pillars-grid">
+      <div class="pillar reveal magnet-soft" data-modal="m1">
+        <button class="pillar-expand" aria-label="expand">↗</button>
+        <div class="pillar-num"><span>01 / INTEGRATE</span><span class="tag-inline">SLA</span></div>
+        <div class="pillar-metric" data-count="1">0<span style="font-size:24px;color:var(--mute);margin-left:6px;">раб. день</span></div>
+        <div class="pillar-metric-sub">после подписания договора</div>
+        <div class="pillar-title">Интеграция за день — без месячной переписки</div>
+        <div class="pillar-desc">
+          Документация публичная, методы понятные. Наши инженеры отвечают в день обращения. Квартал на подключение — не про нас.
+        </div>
+        <div class="pillar-proof">
+          <span class="k">docs.x-hub.online</span> · webhook-spec · test env
+        </div>
+      </div>
+
+      <div class="pillar reveal magnet-soft" data-modal="m2">
+        <button class="pillar-expand" aria-label="expand">↗</button>
+        <div class="pillar-num"><span>02 / TRANSPARENT</span><span class="tag-inline">PRE-TX</span></div>
+        <div class="pillar-metric">
+          <span data-count="100">0</span><span>%</span>
+        </div>
+        <div class="pillar-metric-sub">курс виден до подтверждения</div>
+        <div class="pillar-title">Курс и комиссия — до транзакции, а не после</div>
+        <div class="pillar-desc">
+          Перед каждой операцией — курс, комиссия, итог в рублях и в USDT. Ничего не двигается в последний момент. Комиссия X-Hub всегда отдельной строкой.
+        </div>
+        <div class="pillar-proof">
+          <span class="k">rate lock</span> · fee highlighted · per-tx report
+        </div>
+      </div>
+
+      <div class="pillar reveal magnet-soft" data-modal="m3">
+        <button class="pillar-expand" aria-label="expand">↗</button>
+        <div class="pillar-num"><span>03 / RUB ONLY</span><span class="tag-inline">UI</span></div>
+        <div class="pillar-metric">₽</div>
+        <div class="pillar-metric-sub">в кабинете · в отчётах</div>
+        <div class="pillar-title">На витрине — только рубли. USDT — когда нужен вам</div>
+        <div class="pillar-desc">
+          Клиент платит рублями. Вы видите в кабинете рубли, отчёты в рублях. Когда нужно — выводите в USDT. Никакой каши между валютами в ежедневной работе.
+        </div>
+        <div class="pillar-proof">
+          <span class="k">₽-only dashboard</span> · отчёт по операциям
+        </div>
+      </div>
+
+      <div class="pillar reveal magnet-soft" data-modal="m4">
+        <button class="pillar-expand" aria-label="expand">↗</button>
+        <div class="pillar-num"><span>04 / RELIABLE</span><span class="tag-inline">OPS</span></div>
+        <div class="pillar-metric" data-count="99.98" data-decimals="2" data-suffix="%">0</div>
+        <div class="pillar-metric-sub">uptime · 30 дней</div>
+        <div class="pillar-title">Работаем надёжно — и это видно</div>
+        <div class="pillar-desc">
+          Статус сервисов можно проверить. Если что-то пошло не так — вы узнаёте от нас, а не от своего клиента.
+        </div>
+        <div class="pillar-proof">
+          <span class="k">status-page</span> · changelog · incident reports
+        </div>
+      </div>
+
+      <div class="pillar reveal magnet-soft">
+        <div class="pillar-num"><span>05 / JURIDICAL</span><span class="tag-inline">172.3 · 174</span></div>
+        <div class="pillar-metric">Cover</div>
+        <div class="pillar-metric-sub">схема через лицензированного партнёра</div>
+        <div class="pillar-title">Юридическая защита для обменников — закрываем 172.3 и 174</div>
+        <div class="pillar-desc">
+          Лицензированные обменные пункты в СНГ подключаются через нашего партнёра с юридической лицензией. Риски по 172.3 и 174 УК РФ закрыты договором с лицензированной стороной.
+        </div>
+        <div class="pillar-proof">
+          <span class="k">1-pager partner</span> · отдельный онбординг
+        </div>
+      </div>
+
+      <div class="pillar reveal magnet-soft" style="border: 1px dashed var(--line-2); background: transparent;">
+        <div class="pillar-num"><span>—</span><span class="tag-inline">ASK</span></div>
+        <div class="pillar-title" style="margin-top: 40%;">Если не нашли своё — спросите напрямую.</div>
+        <div class="pillar-desc">
+          Мы отвечаем в день обращения. Без форм на 40 полей.
+        </div>
+        <a href="#cta" class="btn-secondary magnet" style="margin-top: 20px; align-self: flex-start;">
+          Написать <span class="arrow">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================ CALCULATOR ================ -->
+  <section class="section" id="calc">
+    <div class="section-header">
+      <div class="section-label">03 · тариф</div>
+      <h2 class="section-title reveal">
+        Сколько увидите в USDT. <span class="hl">Считаем при вас.</span>
+      </h2>
+    </div>
+
+    <div class="calc-grid reveal">
+      <div class="calc-controls">
+        <label class="calc-label">Вертикаль</label>
+        <div class="calc-seg" id="calc-seg">
+          <div class="seg-pill" id="seg-pill"></div>
+          <button class="active" data-fee="1.9">SaaS · курсы</button>
+          <button data-fee="2.2">VPN · подписки</button>
+          <button data-fee="2.5">Обменник</button>
+        </div>
+
+        <div class="calc-slider-row">
+          <div>
+            <span class="calc-slider-value" id="calc-amount">1 000 000</span>
+            <span class="calc-slider-unit">₽ / мес</span>
+          </div>
+          <span class="calc-slider-range">200k — 10M</span>
+        </div>
+        <input type="range" id="calc-slider" min="200000" max="10000000" step="100000" value="1000000">
+
+        <div class="calc-slider-row">
+          <div>
+            <span class="calc-slider-value" id="calc-rate">92.54</span>
+            <span class="calc-slider-unit">₽ / 1 USDT</span>
+          </div>
+          <span class="calc-slider-range">live</span>
+        </div>
+        <div style="font-family: var(--mono); font-size: 11px; color: var(--mute-2); margin-top: -12px;">
+          курс берём live · hold 5 min до транзакции
+        </div>
+      </div>
+
+      <div class="calc-result">
+        <div class="calc-result-head">
+          <div class="title">ВЫ ПОЛУЧИТЕ · <strong>USDT / мес</strong></div>
+          <div class="calc-range-label">LIVE · пересчёт в real-time</div>
+        </div>
+        <div class="calc-big" id="calc-big">
+          <span class="calc-lo" id="calc-lo">10 520</span>
+          <span class="calc-big-unit" style="margin-left: 16px;">USDT</span>
+        </div>
+
+        <div class="calc-breakdown">
+          <div class="calc-break-row">
+            <span class="b-label">Оборот</span>
+            <span class="b-bar"><span style="--w: 100%;"></span></span>
+            <span class="b-value mono" id="br-turnover">1 000 000 ₽</span>
+          </div>
+          <div class="calc-break-row highlight">
+            <span class="b-label">Комиссия X-Hub</span>
+            <span class="b-bar"><span style="--w: 1.9%;" id="br-fee-bar"></span></span>
+            <span class="b-value highlight mono" id="br-fee">−19 000 ₽</span>
+          </div>
+          <div class="calc-break-row">
+            <span class="b-label">К конвертации</span>
+            <span class="b-bar"><span style="--w: 98.1%;" id="br-net-bar"></span></span>
+            <span class="b-value mono" id="br-net">981 000 ₽</span>
+          </div>
+          <div class="calc-break-row total">
+            <span class="b-label">В USDT</span>
+            <span class="b-bar"><span style="--w: 98.1%;"></span></span>
+            <span class="b-value mono" id="br-usdt">≈ 10 600 USDT</span>
+          </div>
+        </div>
+
+        <div class="calc-note">
+          Расчёт иллюстративный. Комиссия — от вертикали и оборота, фиксируется в договоре. Курс на момент операции показываем до подтверждения — ни один процент не прячем.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================ FAQ ================ -->
+  <section class="section" id="faq">
+    <div class="section-header">
+      <div class="section-label">04 · вопросы</div>
+      <h2 class="section-title reveal">
+        Что обычно спрашивают <span class="hl">до звонка.</span>
+      </h2>
+    </div>
+
+    <div class="faq-list reveal">
+      <div class="faq-item">
+        <div class="faq-q"><span class="num">01</span><span class="q-text">Кто вы юридически и в какой юрисдикции?</span><span class="icon">+</span></div>
+        <div class="faq-a">Работаем по договору с юрлицом вне РФ. Конкретную страну и форму раскрываем после подписания NDA на звонке. Раскрываем механизм, а не корпоративную структуру — это разные вещи.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span class="num">02</span><span class="q-text">Как выглядит курс и комиссия до транзакции?</span><span class="icon">+</span></div>
+        <div class="faq-a">В кабинете перед каждой операцией — отдельный экран с курсом, комиссией и итогом в рублях и USDT. Курс фиксируется на 5 минут. Комиссия X-Hub — всегда отдельной строкой.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span class="num">03</span><span class="q-text">Сколько идёт подключение после договора?</span><span class="icon">+</span></div>
+        <div class="faq-a">Один рабочий день при готовой на вашей стороне интеграции. Документация открывается сразу после договора, тестовое окружение — параллельно. Мы отвечаем в день обращения.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span class="num">04</span><span class="q-text">Что происходит, если провайдер отклонил платёж?</span><span class="icon">+</span></div>
+        <div class="faq-a">Вы видите конкретное сообщение: на каком шаге отклонено, списано или нет, id транзакции для поддержки. В большинстве сценариев — можно попробовать заново в ту же минуту.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span class="num">05</span><span class="q-text">Какая минимальная и максимальная сумма?</span><span class="icon">+</span></div>
+        <div class="faq-a">Обсуждаем на звонке в зависимости от вертикали. Типовая граница — от 200 000 ₽ оборота в месяц. Верхняя граница — согласовывается под объём.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================ FINAL CTA ================ -->
+  <section class="final-cta" id="cta">
+    <h2>Откройте один раз.<br>Закройте вкладку на 3 года.</h2>
+    <p>Покажем кабинет, объясним схему, ответим на вопросы. Без формы на 40 полей.</p>
+    <a href="#" class="btn-primary magnet" style="position: relative;">
+      <span>Обсудить подключение</span>
+      <span class="arrow">→</span>
+    </a>
+  </section>
+
+  <!-- ================ FOOTER ================ -->
+  <footer>
+    <div class="uptime-box">
+      <div class="uptime-head">
+        <div class="lbl">UPTIME · <strong>LAST 60 MIN</strong></div>
+        <div class="pct" id="uptime-pct">99.98%</div>
+      </div>
+      <div class="uptime-bar" id="uptime-bar"></div>
+    </div>
+
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom: 16px;"><span class="brand-dot"></span>X-HUB</div>
+        <div style="color: var(--mute); font-size: 14px; max-width: 320px;">
+          Касса для онлайн-бизнеса: ₽ по СБП на входе, USDT на выходе.
+        </div>
+      </div>
+      <div>
+        <h4>Продукт</h4>
+        <a href="#how">Как работает</a>
+        <a href="#pillars">Принципы</a>
+        <a href="#calc">Тариф</a>
+      </div>
+      <div>
+        <h4>Команда</h4>
+        <a href="#">Docs</a>
+        <a href="#">Changelog</a>
+        <a href="#">Status</a>
+      </div>
+      <div>
+        <h4>Связаться</h4>
+        <a href="#cta">Telegram</a>
+        <a href="#cta">Email</a>
+        <a href="#cta">Звонок</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div>© 2026 X-HUB · Каждый рубль на виду.</div>
+      <div>v2.1 · BUILD 20260424 · <span class="accent">● OPERATIONAL</span></div>
+    </div>
+  </footer>
+
+</main>
+
+<!-- ============= MODALS ============= -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-box">
+    <button class="modal-close" id="modal-close">×</button>
+    <div class="modal-label" id="modal-label">PILLAR</div>
+    <h3 class="modal-title" id="modal-title">—</h3>
+    <div class="modal-text" id="modal-text">—</div>
+    <div class="modal-metric-row" id="modal-metrics"></div>
+  </div>
+</div>
+
+<!-- ============= LIBRARIES ============= -->
+<!-- script removed for debug -->
+<!-- script removed for debug -->
+<!-- script removed for debug -->
+
+<!-- script removed for debug -->
+
+</body>
+</html>

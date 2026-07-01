@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>X-Hub — Каждый рубль на виду.</title>
+<meta name="description" content="Касса для онлайн-бизнеса: ₽ по СБП на входе, USDT на выходе." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&display=swap"
+  rel="stylesheet"
+/>
+<style>
+/* ============================================================
+   X-HUB — ANODIZED LUXURY
+   Palette: OLED black + subtle titanium gradients + gold accent
+   Typography: Inter (Söhne stand-in) + Fraunces (GT Alpina stand-in) + JetBrains Mono
+   ============================================================ */
+
+:root{
+  --ink-0:#0A0A0B;         /* OLED основа */
+  --ink-1:#0E0E10;
+  --ink-2:#141418;         /* графит */
+  --ink-3:#1A1A1F;
+  --ink-4:#22222A;
+  --edge:rgba(255,255,255,0.06);
+  --edge-strong:rgba(255,255,255,0.12);
+  --text:#F2F2F0;           /* warm off-white */
+  --mute:#8C8C92;
+  --mute-2:#5E5E66;
+  --gold:#D4B676;           /* premium accent */
+  --gold-soft:#B59858;
+  --iris:#8FE6C8;           /* iridescent edge */
+  --red:#FF5A50;
+  --radius-l:22px;
+  --radius-m:14px;
+  --radius-s:8px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --ease-soft:cubic-bezier(.16,1,.3,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--ink-0);color:var(--text);}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Inter','Söhne','Neue Haas Grotesk','Helvetica Neue',Arial,sans-serif;
+  font-weight:400;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  font-feature-settings:"ss01","cv11";
+  overflow-x:hidden;
+}
+::selection{background:var(--gold);color:var(--ink-0);}
+
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;}
+
+/* --- global film grain for material feel --- */
+body::before{
+  content:"";
+  position:fixed;inset:0;
+  pointer-events:none;
+  opacity:.035;
+  z-index:100;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode:overlay;
+}
+
+/* ambient gradient halo (used once, in hero, for OLED depth) */
+.ambient{
+  position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(60% 55% at 78% 40%, rgba(212,182,118,0.10) 0%, rgba(212,182,118,0) 60%),
+    radial-gradient(50% 60% at 15% 90%, rgba(143,230,200,0.06) 0%, rgba(143,230,200,0) 60%),
+    radial-gradient(80% 80% at 50% 0%, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0) 55%);
+}
+
+.container{
+  max-width:1320px;
+  margin:0 auto;
+  padding:0 40px;
+  position:relative;
+  z-index:1;
+}
+@media (max-width:720px){.container{padding:0 22px;}}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  padding:18px 0;
+  backdrop-filter:blur(18px) saturate(130%);
+  -webkit-backdrop-filter:blur(18px) saturate(130%);
+  background:rgba(10,10,11,0.55);
+  border-bottom:1px solid var(--edge);
+  transition:background .4s var(--ease);
+}
+.nav-row{display:flex;align-items:center;justify-content:space-between;gap:24px;}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  font-family:'JetBrains Mono',monospace;
+  font-weight:500;
+  font-size:14px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.brand-mark{
+  width:22px;height:22px;border-radius:6px;
+  background:
+    conic-gradient(from 210deg at 50% 50%,
+      #2a2a30 0deg,#d4b676 90deg,#f4e4b8 140deg,#8a7540 210deg,#2a2a30 360deg);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18), 0 0 10px rgba(212,182,118,0.25);
+}
+.nav-links{display:flex;gap:34px;align-items:center;}
+.nav-links a{
+  font-size:13px;color:var(--mute);letter-spacing:.01em;
+  transition:color .3s var(--ease);
+}
+.nav-links a:hover{color:var(--text);}
+.cta-mini{
+  padding:10px 18px;border-radius:999px;
+  font-size:13px;letter-spacing:.01em;
+  background:linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+  border:1px solid var(--edge-strong);
+  color:var(--text);
+  transition:transform .4s var(--ease-soft),background .4s var(--ease);
+}
+.cta-mini:hover{transform:translateY(-1px);background:linear-gradient(180deg, rgba(212,182,118,0.18), rgba(212,182,118,0.04));border-color:rgba(212,182,118,0.35);}
+@media (max-width:900px){.nav-links a:not(.cta-mini){display:none;}}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{
+  position:relative;
+  padding:170px 0 130px;
+  overflow:hidden;
+  border-bottom:1px solid var(--edge);
+}
+.hero-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:60px;
+  align-items:center;
+}
+@media (max-width:1040px){.hero-grid{grid-template-columns:1fr;gap:40px;}}
+
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--mute);
+  padding:7px 14px;border-radius:999px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+  border:1px solid var(--edge);
+}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);}
+
+h1.display{
+  margin-top:28px;
+  font-family:'Inter',sans-serif;
+  font-weight:500;
+  font-size:clamp(56px, 8.2vw, 112px);
+  line-height:0.96;
+  letter-spacing:-0.035em;
+  color:var(--text);
+}
+h1.display .ital{
+  font-family:'Fraunces',serif;
+  font-style:italic;
+  font-weight:300;
+  color:var(--gold);
+}
+h1.display .muted{color:var(--mute-2);}
+
+.sub-h1{
+  margin-top:30px;
+  max-width:520px;
+  font-size:17px;
+  line-height:1.55;
+  color:var(--mute);
+}
+.sub-h1 strong{color:var(--text);font-weight:500;}
+
+.hero-cta{
+  margin-top:44px;
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+}
+.btn-primary{
+  position:relative;
+  padding:16px 28px;
+  border-radius:14px;
+  font-size:15px;font-weight:500;letter-spacing:.005em;
+  color:#1A1308;
+  background:linear-gradient(180deg,#f2deac 0%,#d4b676 50%,#a98949 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.55),
+    inset 0 -1px 0 rgba(0,0,0,0.25),
+    0 10px 30px rgba(212,182,118,0.20),
+    0 2px 0 rgba(0,0,0,0.5);
+  transition:transform .45s var(--ease-soft),box-shadow .45s var(--ease-soft);
+}
+.btn-primary:hover{
+  transform:translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.65),
+    inset 0 -1px 0 rgba(0,0,0,0.3),
+    0 16px 40px rgba(212,182,118,0.28),
+    0 2px 0 rgba(0,0,0,0.5);
+}
+.btn-ghost{
+  padding:16px 22px;
+  border-radius:14px;
+  font-size:15px;
+  color:var(--text);
+  border:1px solid var(--edge-strong);
+  background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0));
+  transition:background .4s var(--ease),border-color .4s var(--ease),transform .45s var(--ease-soft);
+}
+.btn-ghost:hover{border-color:rgba(255,255,255,0.22);background:linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0));transform:translateY(-1px);}
+
+.hero-legal{
+  margin-top:30px;
+  display:flex;gap:26px;flex-wrap:wrap;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--mute-2);
+}
+.hero-legal span{display:flex;align-items:center;gap:8px;}
+.hero-legal .pip{width:4px;height:4px;border-radius:50%;background:var(--gold-soft);}
+
+/* ----- HERO OBJECT: anodized shield (macro) ----- */
+.hero-object{
+  position:relative;
+  aspect-ratio: 1 / 1.05;
+  width:100%;
+  max-width:640px;
+  margin-left:auto;
+  border-radius:32px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,0.07), rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, #16161a 0%, #0c0c0e 100%);
+  border:1px solid var(--edge);
+  overflow:hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.05),
+    0 60px 120px rgba(0,0,0,0.7),
+    0 30px 60px rgba(0,0,0,0.4);
+}
+.hero-object::before{
+  content:"";
+  position:absolute;inset:0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg,  rgba(255,255,255,0.015) 0 1px, transparent 1px 4px);
+  mix-blend-mode:screen;opacity:.6;
+}
+.hero-object::after{
+  content:"";
+  position:absolute;inset:-2px;
+  background:conic-gradient(from 220deg,
+    rgba(212,182,118,0) 0deg,
+    rgba(212,182,118,0.35) 60deg,
+    rgba(143,230,200,0.18) 140deg,
+    rgba(212,182,118,0) 220deg,
+    rgba(212,182,118,0.25) 320deg,
+    rgba(212,182,118,0) 360deg);
+  filter:blur(22px);
+  opacity:.55;
+  animation:rotate 22s linear infinite;
+  pointer-events:none;
+  z-index:0;
+}
+@keyframes rotate{to{transform:rotate(360deg);}}
+
+.anodized-stack{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:10%;
+  z-index:1;
+}
+/* anodized "saga" — concentric rings with flowing liquid */
+.rings{
+  position:relative;
+  width:100%;aspect-ratio:1/1;
+  display:flex;align-items:center;justify-content:center;
+}
+.ring{
+  position:absolute;
+  border-radius:50%;
+  border:1px solid rgba(255,255,255,0.06);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255,255,255,0.05), transparent 55%),
+    linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0) 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.07),
+    inset 0 -1px 0 rgba(0,0,0,0.45);
+}
+.ring.r1{inset:0;}
+.ring.r2{inset:8%;border-color:rgba(255,255,255,0.08);}
+.ring.r3{inset:18%;border-color:rgba(255,255,255,0.09);}
+.ring.r4{inset:28%;border-color:rgba(212,182,118,0.18);}
+.ring.core{
+  inset:38%;
+  background:
+    radial-gradient(circle at 30% 28%, #f4e4b8 0%, #d4b676 24%, #8a7540 60%, #2f2514 100%);
+  border:1px solid rgba(212,182,118,0.4);
+  box-shadow:
+    inset 0 2px 4px rgba(255,255,255,0.35),
+    inset 0 -8px 18px rgba(0,0,0,0.55),
+    0 0 50px rgba(212,182,118,0.25),
+    0 0 120px rgba(212,182,118,0.12);
+  animation:corePulse 6s var(--ease-soft) infinite;
+}
+@keyframes corePulse{
+  0%,100%{box-shadow:inset 0 2px 4px rgba(255,255,255,0.35),inset 0 -8px 18px rgba(0,0,0,0.55),0 0 50px rgba(212,182,118,0.25),0 0 120px rgba(212,182,118,0.12);}
+  50%{box-shadow:inset 0 2px 4px rgba(255,255,255,0.45),inset 0 -8px 18px rgba(0,0,0,0.55),0 0 70px rgba(212,182,118,0.32),0 0 150px rgba(212,182,118,0.18);}
+}
+/* orbiting dots */
+.orbit{
+  position:absolute;inset:0;
+  animation:rotate 28s linear infinite;
+}
+.orbit.s2{animation-duration:42s;animation-direction:reverse;}
+.orbit.s3{animation-duration:60s;}
+.orbit .bead{
+  position:absolute;
+  width:6px;height:6px;border-radius:50%;
+  top:50%;left:50%;
+  background:var(--gold);
+  box-shadow:0 0 12px var(--gold),0 0 24px rgba(212,182,118,0.4);
+}
+.orbit.s1 .bead{transform:translate(-50%,-50%) translate(0, calc(-1 * var(--r,42%)));}
+.orbit.s2 .bead{background:var(--iris);box-shadow:0 0 10px var(--iris),0 0 20px rgba(143,230,200,0.45);transform:translate(-50%,-50%) translate(0, calc(-1 * var(--r,32%)));}
+.orbit.s3 .bead{width:4px;height:4px;background:#fff;opacity:.55;transform:translate(-50%,-50%) translate(0, calc(-1 * var(--r,47%)));}
+
+/* hero object tickers — premium mono labels */
+.obj-ticker{
+  position:absolute;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--mute);
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px;border-radius:8px;
+  background:rgba(10,10,11,0.55);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--edge);
+  z-index:3;
+}
+.obj-ticker .pip{width:5px;height:5px;border-radius:50%;background:var(--gold);}
+.obj-ticker.tl{top:22px;left:22px;}
+.obj-ticker.tr{top:22px;right:22px;}
+.obj-ticker.bl{bottom:22px;left:22px;}
+.obj-ticker.br{bottom:22px;right:22px;}
+.obj-ticker .val{color:var(--text);font-weight:500;}
+
+/* ============================================================
+   MARQUEE / MICRO STATS STRIP
+   ============================================================ */
+.strip{
+  border-bottom:1px solid var(--edge);
+  padding:22px 0;
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0));
+}
+.strip-row{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:40px;
+  align-items:center;
+}
+@media (max-width:900px){.strip-row{grid-template-columns:repeat(2,1fr);gap:24px;}}
+.strip-item{display:flex;flex-direction:column;gap:4px;}
+.strip-item .k{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute-2);letter-spacing:.16em;text-transform:uppercase;}
+.strip-item .v{font-size:18px;color:var(--text);font-weight:500;letter-spacing:-.01em;}
+.strip-item .v .unit{color:var(--mute);font-weight:400;margin-left:4px;font-size:13px;}
+
+/* ============================================================
+   SECTION PRIMITIVES
+   ============================================================ */
+section{position:relative;padding:130px 0;}
+.sec-head{
+  display:flex;flex-direction:column;gap:22px;
+  max-width:820px;margin-bottom:80px;
+}
+.sec-kicker{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--gold);letter-spacing:.24em;text-transform:uppercase;
+}
+.sec-h2{
+  font-family:'Inter',sans-serif;
+  font-weight:500;
+  font-size:clamp(38px,5.2vw,68px);
+  line-height:1.02;
+  letter-spacing:-0.03em;
+  color:var(--text);
+}
+.sec-h2 .ital{font-family:'Fraunces',serif;font-style:italic;font-weight:300;color:var(--gold);}
+.sec-lead{
+  font-size:17px;color:var(--mute);line-height:1.55;max-width:620px;
+}
+
+/* ============================================================
+   HOW IT WORKS — liquid saga
+   ============================================================ */
+.saga-wrap{
+  position:relative;
+  padding:44px;
+  border-radius:var(--radius-l);
+  background:
+    radial-gradient(80% 80% at 0% 0%, rgba(212,182,118,0.05), rgba(212,182,118,0) 50%),
+    radial-gradient(80% 80% at 100% 100%, rgba(143,230,200,0.04), rgba(143,230,200,0) 50%),
+    linear-gradient(180deg, #111114 0%, #0b0b0d 100%);
+  border:1px solid var(--edge);
+  overflow:hidden;
+  box-shadow:0 40px 90px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+.saga-steps{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:20px;
+  position:relative;
+  z-index:2;
+}
+@media (max-width:1000px){.saga-steps{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:560px){.saga-steps{grid-template-columns:1fr;}}
+
+.saga-card{
+  position:relative;
+  padding:26px 24px 28px;
+  border-radius:var(--radius-m);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+  border:1px solid var(--edge);
+  backdrop-filter:blur(14px);
+  transition:transform .55s var(--ease-soft),border-color .55s var(--ease);
+  min-height:220px;
+}
+.saga-card:hover{transform:translateY(-4px);border-color:rgba(212,182,118,0.25);}
+.saga-card .num{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--mute-2);
+}
+.saga-card .h{
+  margin-top:16px;
+  font-size:20px;font-weight:500;letter-spacing:-.01em;color:var(--text);
+}
+.saga-card .p{
+  margin-top:10px;
+  font-size:14px;line-height:1.55;color:var(--mute);
+}
+.saga-card .tag{
+  position:absolute;bottom:22px;left:24px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--gold);letter-spacing:.1em;
+}
+
+/* flowing liquid line behind cards */
+.saga-liquid{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:1;
+}
+.saga-liquid svg{width:100%;height:100%;display:block;}
+.flow-drop{
+  animation:flowDrop 5.5s var(--ease-soft) infinite;
+  filter:drop-shadow(0 0 8px rgba(212,182,118,0.6));
+}
+.flow-drop.d2{animation-delay:1.4s;}
+.flow-drop.d3{animation-delay:2.8s;}
+@keyframes flowDrop{
+  0%{offset-distance:0%;opacity:0;}
+  8%{opacity:1;}
+  92%{opacity:1;}
+  100%{offset-distance:100%;opacity:0;}
+}
+
+/* ============================================================
+   5 PILLARS
+   ============================================================ */
+.pillars{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:22px;
+}
+.pillar{
+  grid-column: span 4;
+  position:relative;
+  padding:34px 30px 30px;
+  border-radius:var(--radius-l);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0) 100%);
+  border:1px solid var(--edge);
+  transition:transform .6s var(--ease-soft), border-color .6s var(--ease), background .6s var(--ease);
+  overflow:hidden;
+  min-height:320px;
+}
+.pillar::before{
+  content:"";
+  position:absolute;inset:0;
+  background:radial-gradient(80% 60% at 100% 0%, rgba(212,182,118,0.10), transparent 60%);
+  opacity:0;transition:opacity .6s var(--ease);
+}
+.pillar:hover{transform:translateY(-6px);border-color:rgba(212,182,118,0.24);}
+.pillar:hover::before{opacity:1;}
+
+.pillar.wide{grid-column: span 8;}
+@media (max-width:1000px){.pillar,.pillar.wide{grid-column: span 12;}}
+
+.pillar .num{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--mute-2);
+}
+.pillar .big{
+  margin-top:12px;
+  font-family:'Inter',sans-serif;font-weight:300;
+  font-size:72px;line-height:1;letter-spacing:-.04em;
+  color:var(--text);
+  position:relative;z-index:1;
+}
+.pillar .big .ital{font-family:'Fraunces',serif;font-style:italic;color:var(--gold);font-weight:300;}
+.pillar .h{margin-top:22px;font-size:19px;font-weight:500;letter-spacing:-.005em;color:var(--text);}
+.pillar .p{margin-top:10px;font-size:14px;line-height:1.55;color:var(--mute);max-width:46ch;}
+
+.pillar .icon-macro{
+  position:absolute;top:30px;right:30px;
+  width:48px;height:48px;border-radius:12px;
+  background:
+    conic-gradient(from 180deg at 50% 50%, #1a1a20 0deg, #2a2a30 90deg, #d4b676 180deg, #2a2a30 270deg, #1a1a20 360deg);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.4), 0 0 18px rgba(212,182,118,0.12);
+  opacity:.75;
+}
+
+/* ============================================================
+   CALCULATOR
+   ============================================================ */
+.calc-wrap{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;align-items:stretch;
+}
+@media (max-width:1040px){.calc-wrap{grid-template-columns:1fr;}}
+
+.calc-panel{
+  padding:40px;
+  border-radius:var(--radius-l);
+  background:
+    radial-gradient(100% 60% at 0% 0%, rgba(212,182,118,0.06), transparent 60%),
+    linear-gradient(180deg, #131316 0%, #0a0a0b 100%);
+  border:1px solid var(--edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.04), 0 30px 80px rgba(0,0,0,0.55);
+}
+.calc-panel h3{
+  font-family:'Inter',sans-serif;font-weight:500;
+  font-size:28px;letter-spacing:-.02em;color:var(--text);
+}
+.calc-panel .hint{margin-top:8px;color:var(--mute);font-size:14px;}
+
+.slider-row{margin-top:34px;}
+.slider-row label{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute-2);
+}
+.slider-row label .amt{
+  font-family:'Inter',sans-serif;font-weight:500;letter-spacing:-.015em;
+  font-size:32px;color:var(--text);text-transform:none;
+}
+.slider-row label .amt .cur{color:var(--gold);font-family:'Fraunces',serif;font-style:italic;font-weight:300;}
+
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:2px;
+  background:linear-gradient(90deg, var(--gold) 0%, var(--gold) var(--p,50%), rgba(255,255,255,0.08) var(--p,50%), rgba(255,255,255,0.08) 100%);
+  border-radius:1px;
+  margin-top:22px;
+  outline:none;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 30% 28%, #f4e4b8 0%, #d4b676 40%, #8a7540 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(0,0,0,0.4), 0 2px 10px rgba(212,182,118,0.35), 0 0 0 4px rgba(10,10,11,1);
+  border:1px solid rgba(212,182,118,0.5);
+  cursor:grab;
+  transition:transform .3s var(--ease-soft);
+}
+input[type="range"]::-webkit-slider-thumb:active{cursor:grabbing;transform:scale(1.08);}
+input[type="range"]::-moz-range-thumb{
+  width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 30% 28%, #f4e4b8 0%, #d4b676 40%, #8a7540 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 10px rgba(212,182,118,0.35);
+  border:1px solid rgba(212,182,118,0.5);cursor:grab;
+}
+
+.tier-toggle{
+  margin-top:30px;
+  display:flex;gap:8px;padding:4px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--edge);
+  border-radius:12px;
+  width:fit-content;
+}
+.tier-toggle button{
+  padding:10px 16px;border-radius:9px;
+  font-size:13px;color:var(--mute);
+  transition:color .35s var(--ease), background .35s var(--ease);
+  font-family:'JetBrains Mono',monospace;letter-spacing:.08em;
+}
+.tier-toggle button.active{
+  color:var(--ink-0);
+  background:linear-gradient(180deg, #f2deac 0%, #d4b676 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 10px rgba(212,182,118,0.25);
+}
+
+.calc-readout{
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:40px;
+  border-radius:var(--radius-l);
+  background:
+    linear-gradient(180deg, #0e0e10 0%, #090909 100%);
+  border:1px solid var(--edge);
+  position:relative;overflow:hidden;
+}
+.calc-readout::before{
+  content:"";position:absolute;inset:-1px;
+  background:conic-gradient(from 130deg, rgba(212,182,118,0) 0deg, rgba(212,182,118,0.18) 90deg, rgba(212,182,118,0) 180deg, rgba(143,230,200,0.08) 270deg, rgba(212,182,118,0) 360deg);
+  filter:blur(30px);opacity:.45;pointer-events:none;
+  animation:rotate 40s linear infinite;
+}
+.calc-readout > *{position:relative;z-index:1;}
+
+.readout-label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute-2);}
+.readout-big{
+  margin-top:10px;
+  font-family:'Inter',sans-serif;font-weight:400;
+  font-size:clamp(56px,6vw,84px);
+  line-height:1;letter-spacing:-.035em;
+  color:var(--text);
+}
+.readout-big .cur{color:var(--gold);font-family:'Fraunces',serif;font-style:italic;font-weight:300;}
+.readout-sub{margin-top:12px;font-size:14px;color:var(--mute);}
+
+.readout-grid{
+  margin-top:34px;
+  display:grid;grid-template-columns:1fr 1fr;gap:22px;
+}
+.readout-item{
+  padding:18px 0;
+  border-top:1px solid var(--edge);
+}
+.readout-item .k{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute-2);}
+.readout-item .v{margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:20px;color:var(--text);letter-spacing:-.01em;}
+.readout-item .v .d{color:var(--mute);}
+
+.readout-foot{
+  margin-top:28px;font-size:12px;color:var(--mute-2);line-height:1.5;
+}
+
+/* ============================================================
+   FAQ
+   ============================================================ */
+.faq{max-width:900px;}
+.faq-item{
+  border-top:1px solid var(--edge);
+  padding:26px 0;
+  cursor:pointer;
+  transition:padding .4s var(--ease);
+}
+.faq-item:last-child{border-bottom:1px solid var(--edge);}
+.faq-q{
+  display:flex;justify-content:space-between;align-items:baseline;gap:28px;
+  font-size:20px;font-weight:500;letter-spacing:-.01em;color:var(--text);
+}
+.faq-q .toggle{
+  font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold);
+  transition:transform .4s var(--ease);flex:none;
+}
+.faq-a{
+  max-height:0;overflow:hidden;
+  opacity:0;
+  transition:max-height .55s var(--ease), opacity .55s var(--ease), margin .55s var(--ease);
+  color:var(--mute);font-size:15px;line-height:1.65;
+  max-width:720px;
+}
+.faq-item.open .faq-a{max-height:340px;opacity:1;margin-top:14px;}
+.faq-item.open .faq-q .toggle{transform:rotate(45deg);}
+
+/* ============================================================
+   FINAL CTA
+   ============================================================ */
+.final{
+  position:relative;
+  padding:140px 0 120px;
+  border-top:1px solid var(--edge);
+  overflow:hidden;
+}
+.final::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(60% 80% at 50% 110%, rgba(212,182,118,0.14), transparent 60%),
+    radial-gradient(40% 50% at 50% -10%, rgba(143,230,200,0.05), transparent 70%);
+}
+.final-inner{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:flex-start;gap:36px;
+  max-width:880px;
+}
+.final h2{
+  font-family:'Inter',sans-serif;font-weight:400;
+  font-size:clamp(48px,7vw,96px);line-height:1.02;letter-spacing:-.035em;color:var(--text);
+}
+.final h2 .ital{font-family:'Fraunces',serif;font-style:italic;color:var(--gold);font-weight:300;}
+.final p{max-width:560px;font-size:17px;color:var(--mute);line-height:1.55;}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer{
+  border-top:1px solid var(--edge);
+  padding:50px 0 60px;
+}
+.foot-row{
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr;
+  gap:44px;align-items:start;
+}
+@media (max-width:900px){.foot-row{grid-template-columns:1fr 1fr;}}
+.foot-brand{display:flex;flex-direction:column;gap:20px;}
+.foot-brand .tag{color:var(--mute);font-size:14px;max-width:320px;}
+.foot-col h4{
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute-2);
+  margin-bottom:16px;
+}
+.foot-col a{display:block;color:var(--mute);font-size:14px;padding:6px 0;transition:color .3s var(--ease);}
+.foot-col a:hover{color:var(--text);}
+.foot-legal{
+  margin-top:56px;padding-top:28px;border-top:1px solid var(--edge);
+  display:flex;justify-content:space-between;gap:24px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute-2);
+}
+@media (max-width:720px){.foot-legal{flex-direction:column;}}
+
+/* ============================================================
+   REVEAL
+   ============================================================ */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease-soft), transform .9s var(--ease-soft);}
+.reveal.in{opacity:1;transform:translateY(0);}
+
+/* cursor trail pointer */
+.cursor-light{
+  position:fixed;top:0;left:0;width:500px;height:500px;
+  border-radius:50%;
+  pointer-events:none;z-index:2;
+  background:radial-gradient(circle, rgba(212,182,118,0.08) 0%, rgba(212,182,118,0) 60%);
+  transform:translate(-50%,-50%);
+  mix-blend-mode:screen;
+  transition:opacity .6s var(--ease);
+  opacity:0;
+}
+@media (hover:hover){.cursor-light.active{opacity:1;}}
+
+</style>
+</head>
+<body>
+
+<div class="cursor-light" id="cursorLight"></div>
+
+<!-- ============ NAV ============ -->
+<nav class="nav">
+  <div class="container nav-row">
+    <a href="#" class="brand">
+      <span class="brand-mark"></span>
+      X · HUB
+    </a>
+    <div class="nav-links">
+      <a href="#how">Как устроено</a>
+      <a href="#pillars">Принципы</a>
+      <a href="#calc">Тарифы</a>
+      <a href="#faq">Вопросы</a>
+      <a href="#final" class="cta-mini">Обсудить подключение</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="ambient"></div>
+  <div class="container hero-grid">
+    <div class="hero-copy reveal">
+      <span class="eyebrow"><span class="dot"></span> Каждый рубль на виду</span>
+      <h1 class="display">
+        Платежи должны<br/>
+        быть <span class="ital">скучными.</span><br/>
+        <span class="muted">Мы сделали скучно.</span>
+      </h1>
+      <p class="sub-h1">
+        <strong>Касса для онлайн-бизнеса.</strong> Клиенты платят рублями через СБП — вы получаете USDT на свой кошелёк.
+        Курс и комиссия — на экране до каждой транзакции.
+      </p>
+      <div class="hero-cta">
+        <a href="#final" class="btn-primary">Обсудить подключение</a>
+        <a href="#how" class="btn-ghost">Как устроено</a>
+      </div>
+      <div class="hero-legal">
+        <span><span class="pip"></span> Юрлицо вне РФ</span>
+        <span><span class="pip"></span> Приём по СБП</span>
+        <span><span class="pip"></span> Settlement в USDT</span>
+      </div>
+    </div>
+
+    <div class="hero-object reveal">
+      <div class="obj-ticker tl"><span class="pip"></span> курс · <span class="val">₽ 93,47</span></div>
+      <div class="obj-ticker tr"><span class="pip"></span> комиссия · <span class="val">1,9 %</span></div>
+      <div class="obj-ticker bl"><span class="pip"></span> settlement · <span class="val">сегодня</span></div>
+      <div class="obj-ticker br"><span class="pip"></span> на виду · <span class="val">всё</span></div>
+
+      <div class="anodized-stack">
+        <div class="rings">
+          <div class="ring r1"></div>
+          <div class="ring r2"></div>
+          <div class="ring r3"></div>
+          <div class="ring r4"></div>
+          <div class="ring core"></div>
+          <div class="orbit s1" style="--r:42%"><div class="bead"></div></div>
+          <div class="orbit s2" style="--r:32%"><div class="bead"></div></div>
+          <div class="orbit s3" style="--r:47%"><div class="bead"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ MICRO STRIP ============ -->
+<section class="strip" style="padding:22px 0;">
+  <div class="container strip-row">
+    <div class="strip-item"><span class="k">приём</span><span class="v">Рубли<span class="unit">СБП</span></span></div>
+    <div class="strip-item"><span class="k">хранение</span><span class="v">USDT<span class="unit">кошелёк</span></span></div>
+    <div class="strip-item"><span class="k">курс</span><span class="v">До<span class="unit">транзакции</span></span></div>
+    <div class="strip-item"><span class="k">интеграция</span><span class="v">За день<span class="unit">после договора</span></span></div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section id="how">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-kicker">·  01  ·  механизм</span>
+      <h2 class="sec-h2">Рубли входят. USDT выходит. <span class="ital">Между ними — прозрачная линия.</span></h2>
+      <p class="sec-lead">
+        Четыре шага, которые вы видите полностью. Ни одно движение не прячется за «индивидуальными условиями».
+      </p>
+    </div>
+
+    <div class="saga-wrap reveal">
+      <!-- animated liquid line -->
+      <div class="saga-liquid">
+        <svg viewBox="0 0 1200 240" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#D4B676" stop-opacity="0"/>
+              <stop offset=".15" stop-color="#D4B676" stop-opacity=".6"/>
+              <stop offset=".85" stop-color="#8FE6C8" stop-opacity=".6"/>
+              <stop offset="1" stop-color="#8FE6C8" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path id="saga-path"
+                d="M 60 200 C 300 60, 500 330, 720 150 S 1100 60, 1140 200"
+                stroke="url(#lg)" stroke-width="1.4" fill="none"
+                stroke-dasharray="2 6" opacity=".55"/>
+          <circle class="flow-drop" r="4" fill="#D4B676" style="offset-path:path('M 60 200 C 300 60, 500 330, 720 150 S 1100 60, 1140 200');"/>
+          <circle class="flow-drop d2" r="3" fill="#F4E4B8" style="offset-path:path('M 60 200 C 300 60, 500 330, 720 150 S 1100 60, 1140 200');"/>
+          <circle class="flow-drop d3" r="2.5" fill="#8FE6C8" style="offset-path:path('M 60 200 C 300 60, 500 330, 720 150 S 1100 60, 1140 200');"/>
+        </svg>
+      </div>
+
+      <div class="saga-steps">
+        <div class="saga-card">
+          <div class="num">01 · оплата</div>
+          <div class="h">Клиент платит по СБП</div>
+          <div class="p">Ваш клиент видит свою кассу в рублях. Никаких криптоинтерфейсов, никаких дополнительных шагов.</div>
+          <div class="tag">₽ · qr / ссылка</div>
+        </div>
+        <div class="saga-card">
+          <div class="num">02 · фиксация</div>
+          <div class="h">Курс закреплён заранее</div>
+          <div class="p">Курс и комиссия показаны до того, как операция подтверждена. Не двигается «в последний момент».</div>
+          <div class="tag">5 минут · без сюрпризов</div>
+        </div>
+        <div class="saga-card">
+          <div class="num">03 · сверка</div>
+          <div class="h">Каждый шаг виден</div>
+          <div class="p">В кабинете — путь операции: приём, фиксация курса, конвертация, отправка. Для бухгалтера — по строкам.</div>
+          <div class="tag">отчёт в рублях</div>
+        </div>
+        <div class="saga-card">
+          <div class="num">04 · вывод</div>
+          <div class="h">USDT на ваш кошелёк</div>
+          <div class="p">Выводите когда нужно вам. Комиссия X-Hub всегда отдельной строкой — никаких скрытых удержаний.</div>
+          <div class="tag">usdt · settlement сегодня</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 PILLARS ============ -->
+<section id="pillars" style="padding-top:40px;">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-kicker">·  02  ·  принципы</span>
+      <h2 class="sec-h2">Пять вещей, которые мы <span class="ital">не прячем.</span></h2>
+      <p class="sec-lead">
+        Мы не продаём обещание — мы показываем, как оно устроено. Если что-то пошло не так — вы узнаёте от нас, а не от клиента.
+      </p>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar wide reveal">
+        <div class="icon-macro"></div>
+        <div class="num">· 01 · интеграция</div>
+        <div class="big">За <span class="ital">день,</span> не за квартал</div>
+        <div class="h">Подписали договор — работаем, а не переписываемся</div>
+        <div class="p">Документация публичная, методы понятные, инженеры отвечают в день обращения. Интеграция за рабочий день, а не «1-3 рабочих дня» по привычке рынка.</div>
+      </div>
+
+      <div class="pillar reveal">
+        <div class="icon-macro"></div>
+        <div class="num">· 02 · курс</div>
+        <div class="big"><span class="ital">До</span> транзакции</div>
+        <div class="h">Курс и комиссия видны заранее</div>
+        <div class="p">Перед каждой операцией — курс, комиссия, итог в рублях и в USDT. Ничего не двигается в последний момент.</div>
+      </div>
+
+      <div class="pillar reveal">
+        <div class="icon-macro"></div>
+        <div class="num">· 03 · витрина</div>
+        <div class="big">Только <span class="ital">рубли</span></div>
+        <div class="h">Кабинет в рублях, USDT — когда нужен вам</div>
+        <div class="p">Отчёты в рублях, бухгалтерии проще. Вывод в USDT — отдельной кнопкой. Никакой каши между валютами в ежедневной работе.</div>
+      </div>
+
+      <div class="pillar reveal">
+        <div class="icon-macro"></div>
+        <div class="num">· 04 · надёжность</div>
+        <div class="big"><span class="ital">Видно,</span> что работаем</div>
+        <div class="h">История изменений и статус — открыты</div>
+        <div class="p">Продукт в ежедневной проверке. Если что-то сломалось — вы узнаёте первым, с логом и ETA, а не через чат поддержки.</div>
+      </div>
+
+      <div class="pillar wide reveal">
+        <div class="icon-macro"></div>
+        <div class="num">· 05 · юридическая защита</div>
+        <div class="big">Закрываем <span class="ital">172.3 и 174</span></div>
+        <div class="h">Для лицензированных обменных пунктов СНГ</div>
+        <div class="p">Подключение через лицензированного партнёра. Не на словах, а через договор с юридически защищённой стороной. Детали — на звонке.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CALCULATOR ============ -->
+<section id="calc">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-kicker">·  03  ·  тариф</span>
+      <h2 class="sec-h2">Посчитайте сразу. <span class="ital">Без «индивидуально».</span></h2>
+      <p class="sec-lead">
+        Передвиньте ползунок — увидите комиссию, курс и итоговую сумму в USDT. Это не приблизительная оценка, а правило, по которому мы считаем.
+      </p>
+    </div>
+
+    <div class="calc-wrap reveal">
+      <div class="calc-panel">
+        <h3>Оборот в месяц</h3>
+        <p class="hint">Укажите приблизительный объём приёма рублей — всё остальное пересчитается.</p>
+
+        <div class="slider-row">
+          <label>
+            <span>оборот · ₽ в месяц</span>
+            <span class="amt"><span id="volDisplay">3 200 000</span><span class="cur"> ₽</span></span>
+          </label>
+          <input type="range" id="volume" min="500000" max="50000000" step="100000" value="3200000" />
+        </div>
+
+        <div class="slider-row">
+          <label>
+            <span>средний чек</span>
+            <span class="amt"><span id="avgDisplay">12 000</span><span class="cur"> ₽</span></span>
+          </label>
+          <input type="range" id="avg" min="500" max="100000" step="500" value="12000" />
+        </div>
+
+        <div class="tier-toggle">
+          <button data-tier="start" class="active">Стартовый</button>
+          <button data-tier="scale">Масштаб</button>
+          <button data-tier="enterprise">Enterprise</button>
+        </div>
+      </div>
+
+      <div class="calc-readout">
+        <div>
+          <div class="readout-label">вы получите</div>
+          <div class="readout-big"><span id="usdtOut">34 150</span> <span class="cur">USDT</span></div>
+          <div class="readout-sub" id="usdtHint">По курсу ₽ 93,47 · комиссия 1,9 % удержана</div>
+        </div>
+
+        <div class="readout-grid">
+          <div class="readout-item">
+            <div class="k">комиссия X-Hub</div>
+            <div class="v" id="feePct">1,9 %</div>
+          </div>
+          <div class="readout-item">
+            <div class="k">курс на операцию</div>
+            <div class="v">₽<span class="d">/</span>USDT 93,47</div>
+          </div>
+          <div class="readout-item">
+            <div class="k">сумма комиссии</div>
+            <div class="v" id="feeRub">60 800 ₽</div>
+          </div>
+          <div class="readout-item">
+            <div class="k">settlement</div>
+            <div class="v">сегодня</div>
+          </div>
+        </div>
+
+        <div class="readout-foot">
+          Это не тариф «от». Это правило расчёта, одинаковое для всех. Окончательные условия — в договоре.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-kicker">·  04  ·  вопросы</span>
+      <h2 class="sec-h2">Короткие ответы <span class="ital">без оговорок.</span></h2>
+    </div>
+
+    <div class="faq reveal">
+      <div class="faq-item">
+        <div class="faq-q">Кому подходит X-Hub? <span class="toggle">+</span></div>
+        <div class="faq-a">Онлайн-бизнесу с русскоязычной аудиторией: SaaS, онлайн-курсам, VPN-сервисам, digital-студиям. Тем, кому нужно принимать рубли от клиентов в РФ и хранить выручку в USDT на своём кошельке.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Сколько длится подключение? <span class="toggle">+</span></div>
+        <div class="faq-a">После звонка и подписанного договора — интеграция за рабочий день. Документация публичная, тестовая среда открывается сразу, инженеры отвечают в день обращения.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Как устроен курс? <span class="toggle">+</span></div>
+        <div class="faq-a">Курс и комиссия показаны до подтверждения операции. По каждой транзакции в кабинете видна цифра, по которой прошла конвертация, и комиссия X-Hub отдельной строкой. Без «индивидуально через менеджера».</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">В какой валюте кабинет? <span class="toggle">+</span></div>
+        <div class="faq-a">В рублях. Бухгалтерии проще, отчёты читаемые. Вывод в USDT — отдельной кнопкой, когда нужно вам.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Какое юрлицо у X-Hub? <span class="toggle">+</span></div>
+        <div class="faq-a">Мы не раскрываем корпоративную структуру публично. Раскрываем операционный механизм: курс, комиссию, статус, логи. Детали юридической стороны — на звонке и в договоре.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Что будет, если у провайдера сбой? <span class="toggle">+</span></div>
+        <div class="faq-a">Вы узнаете об инциденте от нас — в Telegram, с номером инцидента и ссылкой на лог. Без «уточним и перезвоним». После восстановления — follow-up с итоговым статусом.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL CTA ============ -->
+<section class="final" id="final">
+  <div class="container final-inner reveal">
+    <span class="sec-kicker">·  поговорим</span>
+    <h2>Посмотрите, как это <span class="ital">работает.</span><br/>Без демонстрации чудес — просто механизм.</h2>
+    <p>Звонок 20 минут: показываем кабинет, считаем ваш оборот вместе, отвечаем на вопросы. Если не подходит — прямо скажем.</p>
+    <div class="hero-cta" style="margin-top:0;">
+      <a href="#" class="btn-primary">Обсудить подключение</a>
+      <a href="#" class="btn-ghost">Написать в Telegram</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="container">
+    <div class="foot-row">
+      <div class="foot-brand">
+        <a href="#" class="brand"><span class="brand-mark"></span> X · HUB</a>
+        <p class="tag">Касса для онлайн-бизнеса: ₽ по СБП на входе, USDT на выходе. Каждый рубль на виду.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Продукт</h4>
+        <a href="#how">Как устроено</a>
+        <a href="#pillars">Принципы</a>
+        <a href="#calc">Тарифы</a>
+      </div>
+      <div class="foot-col">
+        <h4>Для команды</h4>
+        <a href="#">Документация</a>
+        <a href="#">Changelog</a>
+        <a href="#">Статус</a>
+      </div>
+      <div class="foot-col">
+        <h4>Связь</h4>
+        <a href="#">Telegram</a>
+        <a href="#">Email</a>
+        <a href="#final">Обсудить подключение</a>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <span>© X-HUB · 2026</span>
+      <span>юрлицо вне РФ · приём по СБП · settlement в USDT</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ---------- reveal on scroll ---------- */
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+  });
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ---------- cursor light ---------- */
+const cl = document.getElementById('cursorLight');
+let raf=null,targetX=0,targetY=0,curX=0,curY=0;
+window.addEventListener('pointermove',(e)=>{
+  targetX=e.clientX;targetY=e.clientY;
+  cl.classList.add('active');
+  if(!raf) loop();
+});
+function loop(){
+  curX+=(targetX-curX)*.12;
+  curY+=(targetY-curY)*.12;
+  cl.style.transform=`translate(${curX}px,${curY}px) translate(-50%,-50%)`;
+  raf=requestAnimationFrame(loop);
+}
+
+/* ---------- FAQ ---------- */
+document.querySelectorAll('.faq-item').forEach(it=>{
+  it.addEventListener('click',()=>{
+    const open = it.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(x=>x.classList.remove('open'));
+    if(!open) it.classList.add('open');
+  });
+});
+
+/* ---------- CALCULATOR ---------- */
+const vol = document.getElementById('volume');
+const avg = document.getElementById('avg');
+const volDisp = document.getElementById('volDisplay');
+const avgDisp = document.getElementById('avgDisplay');
+const usdtOut = document.getElementById('usdtOut');
+const usdtHint= document.getElementById('usdtHint');
+const feePct  = document.getElementById('feePct');
+const feeRub  = document.getElementById('feeRub');
+
+const tiers = {
+  start:      {pct:1.9, rate:93.47, label:'Стартовый'},
+  scale:      {pct:1.5, rate:93.62, label:'Масштаб'},
+  enterprise: {pct:1.2, rate:93.78, label:'Enterprise'},
+};
+let currentTier='start';
+
+function fmt(n){return Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');}
+function fmtPct(p){return p.toString().replace('.',',');}
+
+function setSliderFill(el){
+  const min=+el.min,max=+el.max,val=+el.value;
+  const p=((val-min)/(max-min))*100;
+  el.style.setProperty('--p', p+'%');
+}
+function recalc(){
+  setSliderFill(vol);setSliderFill(avg);
+  const v=+vol.value, a=+avg.value;
+  const t=tiers[currentTier];
+  const fee = v*(t.pct/100);
+  const afterFee = v - fee;
+  const usdt = afterFee / t.rate;
+  volDisp.textContent = fmt(v);
+  avgDisp.textContent = fmt(a);
+  usdtOut.textContent = fmt(usdt);
+  usdtHint.textContent = `По курсу ₽ ${t.rate.toString().replace('.',',')} · комиссия ${fmtPct(t.pct)} % удержана`;
+  feePct.textContent = fmtPct(t.pct)+' %';
+  feeRub.textContent = fmt(fee)+' ₽';
+}
+vol.addEventListener('input',recalc);
+avg.addEventListener('input',recalc);
+
+document.querySelectorAll('.tier-toggle button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.tier-toggle button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    currentTier=b.dataset.tier;
+    recalc();
+  });
+});
+
+recalc();
+
+/* ---------- subtle parallax on hero object ---------- */
+const heroObj = document.querySelector('.hero-object');
+if(heroObj){
+  window.addEventListener('pointermove',(e)=>{
+    const rect = heroObj.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top  + rect.height/2;
+    const dx = (e.clientX - cx) / window.innerWidth;
+    const dy = (e.clientY - cy) / window.innerHeight;
+    heroObj.style.transform = `translate3d(${dx*-12}px, ${dy*-10}px, 0)`;
+  });
+}
+
+/* ---------- scroll-tied ambient shift ---------- */
+let lastY=0;
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY;
+  if(Math.abs(y-lastY)<6) return;
+  lastY=y;
+  document.documentElement.style.setProperty('--scroll', (y/1000).toFixed(2));
+},{passive:true});
+</script>
+</body>
+</html>

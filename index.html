@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>X-Hub · Дизайн-концепты сайта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0A0B;
+    --fg: #F5F5F7;
+    --muted: rgba(245,245,247,0.55);
+    --line: rgba(255,255,255,0.08);
+    --card: rgba(255,255,255,0.03);
+    --accent: #C6FF5A;
+    --amber: #F2B33A;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    padding: 0 24px 80px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { padding: 72px 0 48px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .pulse {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(198,255,90,0.6);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(198,255,90,0.5); }
+    70% { box-shadow: 0 0 0 8px rgba(198,255,90,0); }
+    100% { box-shadow: 0 0 0 0 rgba(198,255,90,0); }
+  }
+  h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
+  .sub { color: var(--muted); margin-top: 18px; max-width: 560px; font-size: 16px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    margin-top: 48px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.4s cubic-bezier(0.22,1,0.36,1), transform 0.4s cubic-bezier(0.22,1,0.36,1), background 0.4s;
+    text-decoration: none;
+    color: inherit;
+  }
+  .card:hover { border-color: rgba(198,255,90,0.4); transform: translateY(-3px); background: rgba(255,255,255,0.05); }
+  .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+  .card h2 { font-size: 22px; font-weight: 600; margin: 14px 0 6px; letter-spacing: -0.01em; }
+  .style { color: var(--muted); font-size: 14px; flex-grow: 1; }
+  .meta { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .pill.motion-heavy { color: var(--amber); border-color: rgba(242,179,58,0.3); }
+  .pill.motion-mid { color: var(--fg); }
+  .open {
+    margin-top: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card:hover .open .arrow { transform: translateX(4px); }
+  .arrow { transition: transform 0.3s; }
+  footer {
+    margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 13px; font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.03em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow"><span class="pulse"></span> X-HUB · DESIGN CONCEPTS</div>
+    <h1>8 концептов сайта</h1>
+    <p class="sub">Восемь независимых направлений дизайна лендинга X-Hub. Каждый — живой прототип: открой и оцени вживую, включая motion и 3D. Для передачи дизайнеру.</p>
+  </header>
+
+  <div class="grid">
+    <a class="card" href="01-native/index.html">
+      <div class="num">01</div>
+      <h2>Native</h2>
+      <div class="style">Эстетика текущего sales-deck: OLED-чёрный, лайм-акцент, минимализм. Ноль зависимостей, «тихий» motion.</div>
+      <div class="meta"><span class="pill motion-mid">Тихий motion</span><span class="pill">Sales-deck</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+
+    <a class="card" href="02-live-terminal/index.html">
+      <div class="num">02</div>
+      <h2>Live Terminal</h2>
+      <div class="style">Bloomberg Terminal × Mercury — плотность данных, тикеры, sparkline-графики. «Финансовый софт для профи».</div>
+      <div class="meta"><span class="pill motion-mid">Средний motion</span><span class="pill">Bloomberg</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+
+    <a class="card" href="02v2-marketing/index.html">
+      <div class="num">02 v2</div>
+      <h2>Live Terminal · Marketing</h2>
+      <div class="style">Та же Bloomberg-эстетика + плотный копирайт: калькулятор, интерактивный «чек транзакции», 12 FAQ.</div>
+      <div class="meta"><span class="pill motion-mid">Средний motion</span><span class="pill">Копирайт</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+
+    <a class="card" href="02v2-motion/index.html">
+      <div class="num">02 v2</div>
+      <h2>Live Terminal · Motion</h2>
+      <div class="style">Live Terminal, где всё живое: preloader, magnetic CTA, кастомный курсор, тикающие курсы. GSAP.</div>
+      <div class="meta"><span class="pill motion-heavy">Тяжёлый motion</span><span class="pill">GSAP</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+
+    <a class="card" href="03-anodized-luxury/index.html">
+      <div class="num">03</div>
+      <h2>Anodized Luxury</h2>
+      <div class="style">Премиальная эстетика «анодированного металла». Отдельный угол, делался независимо от 01/02.</div>
+      <div class="meta"><span class="pill motion-mid">Средний motion</span><span class="pill">Luxury</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+
+    <a class="card" href="04-premium-fintech/index.html">
+      <div class="num">04</div>
+      <h2>Premium Fintech + 3D</h2>
+      <div class="style">Awwwards-tier «конфетка»: Three.js 3D-сцена, GSAP, Lenis. Plinth × Cuberto × Active Theory.</div>
+      <div class="meta"><span class="pill motion-heavy">3D / тяжёлый</span><span class="pill">Three.js</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+
+    <a class="card" href="05-apple-1984/index.html">
+      <div class="num">05</div>
+      <h2>Apple 1984</h2>
+      <div class="style">Кампания-манифест «Think Different». Не про продукт — про индустрию. Интерактивный «Цех разборки».</div>
+      <div class="meta"><span class="pill motion-heavy">Тяжёлый motion</span><span class="pill">Кампания</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+
+    <a class="card" href="06-top-motion/index.html">
+      <div class="num">06</div>
+      <h2>Top Motion</h2>
+      <div class="style">Awwwards-tier флагман: Three.js + GSAP + ScrollTrigger + SplitType. Максимальный визуальный wow.</div>
+      <div class="meta"><span class="pill motion-heavy">3D / тяжёлый</span><span class="pill">Flagship</span></div>
+      <div class="open">Открыть <span class="arrow">→</span></div>
+    </a>
+  </div>
+
+  <footer>
+    Внутренний материал X-Hub · noindex · для передачи дизайнеру<br>
+    Тяжёлые motion/3D-концепты лучше смотреть на десктопе в Chrome
+  </footer>
+</div>
+</body>
+</html>

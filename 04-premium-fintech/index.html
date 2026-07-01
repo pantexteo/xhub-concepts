@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-Hub — Каждый рубль на виду</title>
+<meta name="description" content="Касса для онлайн-бизнеса: ₽ по СБП на входе, USDT на выходе. Курс и комиссия — на экране до каждой транзакции.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ============================
+   CORE RESET & TOKENS
+   ============================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #070709;
+  --bg-elev: #0E0E12;
+  --surface: #15151B;
+  --surface-2: #1D1D25;
+  --ink: #F4F3EE;
+  --ink-mute: #8A8A92;
+  --ink-dim: #50505A;
+  --line: rgba(255,255,255,0.08);
+  --line-strong: rgba(255,255,255,0.16);
+
+  --accent-1: #C6FF5A;
+  --accent-2: #7AFFB2;
+  --accent-3: #D4B676;
+  --accent-glow: rgba(198, 255, 90, 0.35);
+
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+html, body { background: var(--bg); color: var(--ink); font-family: var(--sans); overflow-x: hidden; }
+body { font-feature-settings: "ss01","ss02","cv11"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+a { color: inherit; text-decoration: none; }
+img, svg, canvas { max-width: 100%; display: block; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+::selection { background: var(--accent-1); color: #000; }
+
+/* Custom cursor */
+html, body, * { cursor: none; }
+@media (hover: none) { html, body, * { cursor: auto; } }
+
+.cursor-dot, .cursor-ring {
+  position: fixed;
+  top: 0; left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: difference;
+  will-change: transform;
+}
+.cursor-dot {
+  width: 6px; height: 6px;
+  background: var(--accent-1);
+}
+.cursor-ring {
+  width: 34px; height: 34px;
+  border: 1px solid rgba(255,255,255,0.6);
+  transition: transform 0.25s var(--ease-out), width 0.25s var(--ease-out), height 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+}
+.cursor-ring.hover {
+  width: 64px; height: 64px;
+  border-color: var(--accent-1);
+  background: rgba(198,255,90,0.08);
+}
+@media (hover: none) { .cursor-dot, .cursor-ring { display: none; } }
+
+/* ============================
+   PRELOADER
+   ============================ */
+#preloader {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+}
+#preloader .pl-logo {
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.4em;
+  color: var(--ink-mute);
+  margin-bottom: 40px;
+  opacity: 0;
+}
+#preloader .pl-bar {
+  width: 280px; height: 1px;
+  background: var(--line-strong);
+  position: relative;
+  overflow: hidden;
+}
+#preloader .pl-bar-fill {
+  position: absolute; inset: 0;
+  background: var(--accent-1);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+#preloader .pl-counter {
+  margin-top: 24px;
+  font-family: var(--mono);
+  font-size: 72px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+#preloader .pl-counter small {
+  font-size: 16px; color: var(--ink-mute); font-weight: 400;
+}
+
+/* ============================
+   LAYOUT
+   ============================ */
+.container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+@media (max-width: 768px) { .container { padding: 0 20px; } }
+
+section { position: relative; }
+
+/* ============================
+   NAV
+   ============================ */
+header.nav {
+  position: fixed;
+  top: 16px; left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 1360px;
+  z-index: 100;
+  padding: 14px 22px 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(10,10,12,0.55);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  transition: transform 0.4s var(--ease-out), opacity 0.3s ease;
+}
+header.nav.hidden { transform: translateX(-50%) translateY(-120%); }
+
+.nav__logo {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.26em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nav__logo::before {
+  content: '';
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent-1);
+  box-shadow: 0 0 16px var(--accent-glow);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+.nav__menu {
+  display: flex; gap: 6px;
+  list-style: none;
+  font-size: 14px;
+  color: var(--ink-mute);
+}
+.nav__menu a {
+  padding: 8px 14px;
+  border-radius: 100px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.nav__menu a:hover { color: var(--ink); background: rgba(255,255,255,0.05); }
+
+.nav__cta {
+  font-family: var(--sans);
+  font-size: 14px; font-weight: 500;
+  background: var(--ink);
+  color: #000;
+  padding: 10px 20px;
+  border-radius: 100px;
+  transition: transform 0.25s var(--ease-out), background 0.2s ease;
+}
+.nav__cta:hover { background: var(--accent-1); }
+
+@media (max-width: 768px) {
+  .nav__menu { display: none; }
+  header.nav { padding: 10px 10px 10px 20px; }
+}
+
+/* ============================
+   HERO
+   ============================ */
+.hero {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 160px 0 80px;
+}
+#hero-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+.hero__bg-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+  pointer-events: none;
+  z-index: 1;
+}
+.hero__veil {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(100deg, rgba(7,7,9,0.88) 0%, rgba(7,7,9,0.6) 30%, rgba(7,7,9,0) 55%),
+    linear-gradient(180deg, rgba(7,7,9,0.3) 0%, rgba(7,7,9,0) 20%, rgba(7,7,9,0) 70%, rgba(7,7,9,0.85) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+.hero__inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+}
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-mute);
+  letter-spacing: 0.08em;
+  margin-bottom: 40px;
+  opacity: 0;
+}
+.hero__eyebrow::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent-1);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.hero__h1 {
+  font-size: clamp(48px, 9vw, 132px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  margin-bottom: 32px;
+  max-width: 14ch;
+}
+.hero__h1 .line {
+  display: block;
+  overflow: hidden;
+}
+.hero__h1 .line span {
+  display: inline-block;
+  transform: translateY(110%);
+  will-change: transform;
+}
+.hero__h1 .accent {
+  background: linear-gradient(120deg, #F4F3EE 0%, #C6FF5A 40%, #7AFFB2 70%, #D4B676 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.hero__sub {
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.55;
+  color: var(--ink-mute);
+  max-width: 52ch;
+  margin-bottom: 48px;
+  opacity: 0;
+}
+.hero__sub strong { color: var(--ink); font-weight: 500; }
+
+.hero__ctas {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  opacity: 0;
+}
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 28px;
+  border-radius: 100px;
+  font-weight: 500;
+  font-size: 15px;
+  transition: transform 0.3s var(--ease-out);
+  will-change: transform;
+  overflow: hidden;
+}
+.btn__arrow {
+  width: 18px; height: 18px;
+  transition: transform 0.3s var(--ease-out);
+}
+.btn-primary {
+  background: var(--accent-1);
+  color: #0A0A0B;
+  box-shadow: 0 0 0 1px var(--accent-1), 0 8px 40px -12px var(--accent-glow);
+}
+.btn-primary:hover .btn__arrow { transform: translateX(4px); }
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.05); border-color: var(--ink); }
+
+.hero__meta {
+  margin-top: 72px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  max-width: 820px;
+  opacity: 0;
+}
+.hero__meta-item { border-top: 1px solid var(--line); padding-top: 14px; }
+.hero__meta-item .k {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.hero__meta-item .v {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.hero__meta-item .v .dim { color: var(--ink-mute); }
+
+@media (max-width: 768px) {
+  .hero__meta { grid-template-columns: repeat(2, 1fr); }
+}
+
+.hero__scroll-hint {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero__scroll-hint::after {
+  content: '';
+  width: 1px; height: 36px;
+  background: linear-gradient(to bottom, var(--accent-1), transparent);
+  animation: scrollDown 2s ease-in-out infinite;
+}
+@keyframes scrollDown {
+  0% { transform: scaleY(0); transform-origin: top; }
+  50% { transform: scaleY(1); transform-origin: top; }
+  51% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+/* ============================
+   MARQUEE
+   ============================ */
+.marquee {
+  padding: 60px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--bg);
+  position: relative;
+}
+.marquee__label {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+.marquee__track {
+  display: flex;
+  gap: 80px;
+  width: max-content;
+  animation: marqueeScroll 50s linear infinite;
+}
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.marquee__item {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-mute);
+  letter-spacing: -0.02em;
+  display: flex; align-items: center; gap: 80px;
+  white-space: nowrap;
+}
+.marquee__item::after {
+  content: '';
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent-1);
+  opacity: 0.6;
+}
+
+/* ============================
+   SAGA / HOW IT WORKS
+   ============================ */
+.saga {
+  padding: 200px 0 140px;
+  position: relative;
+}
+.saga__header { margin-bottom: 120px; text-align: center; }
+.section__eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent-1);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.section__title {
+  font-size: clamp(40px, 6vw, 80px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  max-width: 18ch;
+  margin: 0 auto 24px;
+}
+.section__lead {
+  font-size: 18px;
+  color: var(--ink-mute);
+  max-width: 60ch;
+  line-height: 1.55;
+  margin: 0 auto;
+}
+
+.saga__pipeline {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 0;
+}
+
+.saga__line-bg, .saga__line-fill {
+  position: absolute;
+  top: 50%;
+  left: 5%;
+  right: 5%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+.saga__line-bg { background: var(--line); }
+.saga__line-fill {
+  background: linear-gradient(90deg, var(--accent-2), var(--accent-1), var(--accent-3));
+  transform-origin: left;
+  transform: translateY(-50%) scaleX(0);
+  box-shadow: 0 0 28px var(--accent-glow);
+}
+
+.saga__stages {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.saga__stage {
+  position: relative;
+  padding: 40px 16px;
+  text-align: center;
+}
+.saga__stage-dot {
+  position: relative;
+  z-index: 2;
+  width: 22px; height: 22px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--line-strong);
+  transition: all 0.4s var(--ease-out);
+}
+.saga__stage.active .saga__stage-dot {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+  box-shadow: 0 0 0 6px rgba(198,255,90,0.12), 0 0 24px var(--accent-glow);
+}
+.saga__stage-idx {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.1em;
+  margin-bottom: 10px;
+}
+.saga__stage-name {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.saga__stage-desc {
+  font-size: 13px;
+  color: var(--ink-mute);
+  line-height: 1.5;
+}
+
+.saga__money-flow {
+  margin-top: 100px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 60px;
+  align-items: center;
+  max-width: 1040px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.saga__box {
+  padding: 40px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgba(20,20,24,0.5);
+  backdrop-filter: blur(20px);
+  position: relative;
+}
+.saga__box-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.saga__box-value {
+  font-family: var(--mono);
+  font-size: 48px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+.saga__box-value .unit { color: var(--ink-mute); font-size: 28px; }
+.saga__box-note {
+  font-size: 13px;
+  color: var(--ink-mute);
+}
+
+.saga__arrow {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(198,255,90,0.2) 0%, transparent 70%);
+  display: grid; place-items: center;
+  position: relative;
+}
+.saga__arrow::after {
+  content: '→';
+  font-size: 32px;
+  color: var(--accent-1);
+  font-family: var(--mono);
+  font-weight: 300;
+}
+
+@media (max-width: 900px) {
+  .saga__stages { grid-template-columns: repeat(2, 1fr); }
+  .saga__line-bg, .saga__line-fill { display: none; }
+  .saga__money-flow { grid-template-columns: 1fr; }
+  .saga__arrow { transform: rotate(90deg); margin: 0 auto; }
+}
+
+/* ============================
+   PILLARS
+   ============================ */
+.pillars {
+  padding: 140px 0;
+  position: relative;
+}
+.pillars__header { margin-bottom: 80px; max-width: 780px; }
+.pillars__header .section__title { text-align: left; margin-left: 0; }
+.pillars__header .section__lead { margin-left: 0; }
+
+.pillars__grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 18px;
+}
+.pillar {
+  position: relative;
+  padding: 40px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgba(20,20,24,0.35);
+  overflow: hidden;
+  transition: transform 0.4s var(--ease-out), border-color 0.3s ease, background 0.3s ease;
+  will-change: transform;
+}
+.pillar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), rgba(198,255,90,0.08), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.pillar:hover { border-color: var(--line-strong); background: rgba(28,28,34,0.55); transform: translateY(-4px); }
+.pillar:hover::before { opacity: 1; }
+
+.pillar--wide { grid-column: span 8; min-height: 420px; }
+.pillar--tall { grid-column: span 4; min-height: 420px; }
+.pillar--third { grid-column: span 4; min-height: 340px; }
+
+.pillar__idx {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent-1);
+  letter-spacing: 0.14em;
+  margin-bottom: 20px;
+}
+.pillar__title {
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin-bottom: 18px;
+  max-width: 22ch;
+}
+.pillar__body {
+  font-size: 15px;
+  color: var(--ink-mute);
+  line-height: 1.6;
+  max-width: 46ch;
+}
+.pillar__metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.pillar__metric-num {
+  font-family: var(--mono);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ink);
+}
+.pillar__metric-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-mute);
+  letter-spacing: 0.08em;
+}
+
+/* Pillar — interactive receipt */
+.pillar__receipt {
+  position: absolute;
+  right: 32px;
+  top: 36px;
+  bottom: 36px;
+  width: 280px;
+  padding: 20px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-mute);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: rotate(2deg);
+  transition: transform 0.4s var(--ease-out);
+}
+.pillar--wide:hover .pillar__receipt { transform: rotate(0deg) translateY(-4px); }
+.pillar__receipt .row { display: flex; justify-content: space-between; align-items: center; }
+.pillar__receipt .row--highlight { color: var(--accent-1); padding: 10px 12px; margin: 4px -12px; background: rgba(198,255,90,0.06); border-radius: 8px; }
+.pillar__receipt .row strong { color: var(--ink); font-weight: 500; }
+.pillar__receipt hr { border: none; height: 1px; background: var(--line); margin: 4px 0; }
+
+@media (max-width: 900px) {
+  .pillar--wide, .pillar--tall, .pillar--third { grid-column: span 12; min-height: auto; }
+  .pillar__receipt { position: static; width: 100%; margin-top: 24px; transform: none; }
+}
+
+/* ============================
+   CALCULATOR
+   ============================ */
+.calc {
+  padding: 160px 0;
+  position: relative;
+  background: linear-gradient(180deg, transparent, rgba(20,20,24,0.4), transparent);
+}
+.calc__wrap {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 80px;
+  align-items: start;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.calc__intro {
+  position: sticky;
+  top: 120px;
+}
+.calc__form {
+  padding: 48px;
+  background: rgba(14,14,18,0.6);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  backdrop-filter: blur(20px);
+}
+.calc__field { margin-bottom: 36px; }
+.calc__label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-mute);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.calc__label .v {
+  font-family: var(--mono);
+  color: var(--accent-1);
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--line);
+  border-radius: 4px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--accent-1);
+  box-shadow: 0 0 0 4px rgba(198,255,90,0.12), 0 0 20px var(--accent-glow);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+  transition: transform 0.2s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+input[type="range"]::-moz-range-thumb {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--accent-1);
+  box-shadow: 0 0 0 4px rgba(198,255,90,0.12);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+}
+
+.calc__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+}
+.calc__tab {
+  padding: 10px;
+  border-radius: 100px;
+  font-size: 13px;
+  color: var(--ink-mute);
+  transition: all 0.25s ease;
+}
+.calc__tab.active { background: var(--ink); color: var(--bg); }
+
+.calc__output {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.calc__output-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 14px 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--ink-mute);
+  border-bottom: 1px dashed var(--line);
+}
+.calc__output-row strong {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.calc__output-row.highlight {
+  padding: 18px 20px;
+  background: linear-gradient(90deg, rgba(198,255,90,0.08), rgba(122,255,178,0.04));
+  border: 1px solid rgba(198,255,90,0.22);
+  border-radius: 14px;
+  margin-top: 16px;
+}
+.calc__output-row.highlight strong {
+  font-size: 28px;
+  color: var(--accent-1);
+  letter-spacing: -0.03em;
+}
+.calc__bar {
+  height: 4px;
+  background: var(--line);
+  border-radius: 4px;
+  margin-top: 28px;
+  overflow: hidden;
+  position: relative;
+}
+.calc__bar-fill {
+  height: 100%;
+  width: 30%;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent-1));
+  border-radius: 4px;
+  transition: width 0.5s var(--ease-out);
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
+@media (max-width: 900px) {
+  .calc__wrap { grid-template-columns: 1fr; gap: 40px; }
+  .calc__intro { position: static; }
+  .calc__form { padding: 28px; }
+}
+
+/* ============================
+   TESTIMONIALS
+   ============================ */
+.voices {
+  padding: 160px 0;
+  position: relative;
+  overflow: hidden;
+}
+.voices__header { margin-bottom: 80px; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+.voices__ctrl { display: flex; gap: 10px; }
+.voices__btn {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  display: grid; place-items: center;
+  transition: all 0.25s ease;
+  font-family: var(--mono);
+  font-size: 18px;
+}
+.voices__btn:hover { background: var(--accent-1); color: var(--bg); border-color: var(--accent-1); }
+.voices__track-wrap { overflow: hidden; }
+.voices__track { display: flex; gap: 20px; transition: transform 0.7s var(--ease-out); }
+.voice {
+  flex: 0 0 400px;
+  padding: 40px;
+  background: rgba(20,20,24,0.5);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  transition: all 0.3s ease;
+}
+.voice:hover { border-color: var(--accent-1); transform: translateY(-4px); }
+.voice__role {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.voice__quote {
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin-bottom: 24px;
+  font-weight: 400;
+}
+.voice__meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+.voice__meta .val { color: var(--accent-1); }
+
+@media (max-width: 900px) {
+  .voice { flex: 0 0 85%; }
+}
+
+/* ============================
+   FAQ
+   ============================ */
+.faq {
+  padding: 160px 0;
+  border-top: 1px solid var(--line);
+}
+.faq__wrap {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: 80px;
+  align-items: start;
+}
+.faq__header .section__title { text-align: left; margin-left: 0; font-size: clamp(32px,4.5vw,56px); }
+.faq__list { display: flex; flex-direction: column; gap: 2px; }
+.faq__item {
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.faq__item:last-child { border-bottom: 1px solid var(--line); }
+.faq__q {
+  padding: 28px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  transition: color 0.2s ease;
+}
+.faq__q:hover { color: var(--accent-1); }
+.faq__plus {
+  position: relative;
+  width: 24px; height: 24px;
+  flex-shrink: 0;
+  transition: transform 0.4s var(--ease-out);
+}
+.faq__plus::before, .faq__plus::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+.faq__plus::before { width: 14px; height: 1.5px; }
+.faq__plus::after { width: 1.5px; height: 14px; transition: transform 0.4s var(--ease-out); }
+.faq__item.open .faq__plus::after { transform: translate(-50%, -50%) scaleY(0); }
+.faq__item.open .faq__plus { transform: rotate(180deg); }
+
+.faq__a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.5s var(--ease-out), padding 0.4s ease;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-mute);
+}
+.faq__a-inner { padding: 0 0 28px; max-width: 64ch; }
+.faq__item.open .faq__a { max-height: 400px; }
+
+@media (max-width: 900px) {
+  .faq__wrap { grid-template-columns: 1fr; gap: 40px; }
+}
+
+/* ============================
+   FINAL CTA
+   ============================ */
+.final {
+  padding: 180px 0 140px;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+}
+#final-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+.final__inner {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.final__title {
+  font-size: clamp(48px, 8vw, 120px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  margin-bottom: 32px;
+}
+.final__title .accent {
+  background: linear-gradient(120deg, var(--accent-2) 0%, var(--accent-1) 50%, var(--accent-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-style: italic;
+  font-weight: 500;
+}
+.final__lead {
+  font-size: 19px;
+  color: var(--ink-mute);
+  max-width: 56ch;
+  line-height: 1.55;
+  margin: 0 auto 56px;
+}
+.final__ctas {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ============================
+   FOOTER
+   ============================ */
+footer {
+  padding: 80px 0 48px;
+  border-top: 1px solid var(--line);
+}
+.footer__grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 60px;
+  padding-bottom: 60px;
+  border-bottom: 1px solid var(--line);
+}
+.footer__brand {
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.26em;
+  margin-bottom: 20px;
+}
+.footer__tag {
+  font-size: 15px;
+  color: var(--ink-mute);
+  max-width: 32ch;
+  line-height: 1.55;
+}
+.footer__col h4 {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+  font-weight: 500;
+}
+.footer__col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.footer__col a { font-size: 14px; color: var(--ink-mute); transition: color 0.2s ease; }
+.footer__col a:hover { color: var(--accent-1); }
+.footer__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 28px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-dim);
+  letter-spacing: 0.08em;
+}
+@media (max-width: 900px) {
+  .footer__grid { grid-template-columns: 1fr 1fr; gap: 40px; }
+  .footer__bar { flex-direction: column; gap: 12px; align-items: flex-start; }
+}
+
+/* ============================
+   UTILITY
+   ============================ */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out); }
+.reveal.in { opacity: 1; transform: translateY(0); }
+
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <div class="pl-logo">X · HUB</div>
+  <div class="pl-counter"><span id="plNum">0</span><small>%</small></div>
+  <div class="pl-bar"><div class="pl-bar-fill" id="plBar"></div></div>
+</div>
+
+<!-- NAV -->
+<header class="nav" id="nav">
+  <div class="nav__logo">X · HUB</div>
+  <nav>
+    <ul class="nav__menu">
+      <li><a href="#how">Как работает</a></li>
+      <li><a href="#pillars">Что внутри</a></li>
+      <li><a href="#calc">Калькулятор</a></li>
+      <li><a href="#voices">Мерчанты</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+  <a href="#final" class="nav__cta" data-magnetic>Обсудить подключение</a>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero__bg-grid"></div>
+  <div class="hero__veil"></div>
+  <div class="container hero__inner">
+    <div class="hero__eyebrow">
+      <span>Касса для онлайн-бизнеса · ₽ → USDT</span>
+    </div>
+    <h1 class="hero__h1">
+      <span class="line"><span>Платежи должны</span></span>
+      <span class="line"><span>быть <span class="accent">скучными</span>.</span></span>
+      <span class="line"><span>Мы сделали скучно.</span></span>
+    </h1>
+    <p class="hero__sub">
+      Касса для онлайн-бизнеса. Клиенты платят рублями через <strong>СБП</strong> — вы получаете <strong>USDT</strong> на свой кошелёк. Курс и комиссия — на экране до каждой транзакции.
+    </p>
+    <div class="hero__ctas">
+      <a href="#final" class="btn btn-primary" data-magnetic>
+        <span>Обсудить подключение</span>
+        <svg class="btn__arrow" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a href="#how" class="btn btn-ghost" data-magnetic>
+        <span>Посмотреть как устроено</span>
+      </a>
+    </div>
+
+    <div class="hero__meta">
+      <div class="hero__meta-item"><span class="k">Приём</span><span class="v">СБП <span class="dim">· банковская карта</span></span></div>
+      <div class="hero__meta-item"><span class="k">Settlement</span><span class="v">USDT <span class="dim">· TRC-20 / ERC-20</span></span></div>
+      <div class="hero__meta-item"><span class="k">Курс</span><span class="v">Видно <span class="dim">до транзакции</span></span></div>
+      <div class="hero__meta-item"><span class="k">Комиссия</span><span class="v">Отдельной <span class="dim">строкой</span></span></div>
+    </div>
+  </div>
+
+  <div class="hero__scroll-hint"><span>Scroll</span></div>
+</section>
+
+<!-- MARQUEE -->
+<section class="marquee">
+  <div class="marquee__label">Работаем с онлайн-бизнесами в СНГ</div>
+  <div class="marquee__track">
+    <div class="marquee__item">SaaS-платформы</div>
+    <div class="marquee__item">VPN-сервисы</div>
+    <div class="marquee__item">Онлайн-школы</div>
+    <div class="marquee__item">Digital-продукты</div>
+    <div class="marquee__item">Подписные сервисы</div>
+    <div class="marquee__item">B2B-инструменты</div>
+    <div class="marquee__item">Медиа и контент</div>
+    <div class="marquee__item">SaaS-платформы</div>
+    <div class="marquee__item">VPN-сервисы</div>
+    <div class="marquee__item">Онлайн-школы</div>
+    <div class="marquee__item">Digital-продукты</div>
+    <div class="marquee__item">Подписные сервисы</div>
+    <div class="marquee__item">B2B-инструменты</div>
+    <div class="marquee__item">Медиа и контент</div>
+  </div>
+</section>
+
+<!-- SAGA -->
+<section class="saga" id="how">
+  <div class="container">
+    <div class="saga__header reveal">
+      <div class="section__eyebrow">Как работает</div>
+      <h2 class="section__title">Путь каждого рубля. <span class="accent" style="color:var(--ink-mute); font-style:italic; font-weight:500;">Виден целиком.</span></h2>
+      <p class="section__lead">От момента, когда клиент нажал «оплатить», до секунды, когда USDT упал вам на кошелёк — мы подсвечиваем каждый шаг и каждый процент.</p>
+    </div>
+
+    <div class="saga__pipeline reveal">
+      <div class="saga__line-bg"></div>
+      <div class="saga__line-fill" id="sagaLine"></div>
+
+      <div class="saga__stages" id="sagaStages">
+        <div class="saga__stage">
+          <div class="saga__stage-dot"></div>
+          <div class="saga__stage-idx">01</div>
+          <div class="saga__stage-name">Клиент платит</div>
+          <div class="saga__stage-desc">Рублями по СБП в один клик</div>
+        </div>
+        <div class="saga__stage">
+          <div class="saga__stage-dot"></div>
+          <div class="saga__stage-idx">02</div>
+          <div class="saga__stage-name">Курс фиксируется</div>
+          <div class="saga__stage-desc">До подтверждения, не после</div>
+        </div>
+        <div class="saga__stage">
+          <div class="saga__stage-dot"></div>
+          <div class="saga__stage-idx">03</div>
+          <div class="saga__stage-name">Комиссия видна</div>
+          <div class="saga__stage-desc">Отдельной строкой, в рублях</div>
+        </div>
+        <div class="saga__stage">
+          <div class="saga__stage-dot"></div>
+          <div class="saga__stage-idx">04</div>
+          <div class="saga__stage-name">Выплата USDT</div>
+          <div class="saga__stage-desc">На ваш кошелёк, в ту же сессию</div>
+        </div>
+        <div class="saga__stage">
+          <div class="saga__stage-dot"></div>
+          <div class="saga__stage-idx">05</div>
+          <div class="saga__stage-name">Отчёт</div>
+          <div class="saga__stage-desc">Сумма, курс, комиссия — в кабинете</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="saga__money-flow reveal">
+      <div class="saga__box">
+        <div class="saga__box-label">Клиент платит</div>
+        <div class="saga__box-value"><span id="sagaIn">10 000</span> <span class="unit">₽</span></div>
+        <div class="saga__box-note">СБП · без задержек · без двойной аутентификации</div>
+      </div>
+      <div class="saga__arrow"></div>
+      <div class="saga__box">
+        <div class="saga__box-label">Вам приходит</div>
+        <div class="saga__box-value"><span id="sagaOut">106.50</span> <span class="unit">USDT</span></div>
+        <div class="saga__box-note">На кошелёк · курс зафиксирован · комиссия подсвечена</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PILLARS -->
+<section class="pillars" id="pillars">
+  <div class="container">
+    <div class="pillars__header reveal">
+      <div class="section__eyebrow">Что внутри</div>
+      <h2 class="section__title">Не обещания. Механизм.</h2>
+      <p class="section__lead">Пять вещей, которые мы обещаем мерчанту не словами, а работой кабинета. Проверяется за 10 минут после подключения.</p>
+    </div>
+
+    <div class="pillars__grid">
+      <div class="pillar pillar--wide">
+        <div class="pillar__idx">01 / Прозрачность</div>
+        <h3 class="pillar__title">Курс и комиссия видны до транзакции — а не после</h3>
+        <p class="pillar__body">Перед каждой операцией — курс, комиссия, итог в рублях и в USDT. Ничего не двигается в последний момент, ничего не прячется в сносках.</p>
+        <div class="pillar__receipt">
+          <div class="row"><span>Операция</span><strong>#042 137</strong></div>
+          <hr>
+          <div class="row"><span>Получено от клиента</span><strong>14 200,00 ₽</strong></div>
+          <div class="row"><span>Курс фиксации</span><strong>93,12 ₽/USDT</strong></div>
+          <div class="row row--highlight"><span>Комиссия X-Hub (1,9%)</span><strong>269,80 ₽</strong></div>
+          <div class="row"><span>Итог к выплате</span><strong>149,83 USDT</strong></div>
+          <hr>
+          <div class="row"><span>Статус</span><strong style="color:var(--accent-1)">● Подтверждено</strong></div>
+        </div>
+      </div>
+
+      <div class="pillar pillar--tall">
+        <div class="pillar__idx">02 / Скорость</div>
+        <h3 class="pillar__title">Интеграция за день после договора</h3>
+        <p class="pillar__body">Подписали — дальше не месяцы писем. Документация публичная, методы понятные, инженеры отвечают в день обращения.</p>
+        <div class="pillar__metric">
+          <span class="pillar__metric-num">1 день</span>
+          <span class="pillar__metric-label">// после подписания</span>
+        </div>
+      </div>
+
+      <div class="pillar pillar--third">
+        <div class="pillar__idx">03 / Валюта</div>
+        <h3 class="pillar__title">На витрине — только рубли</h3>
+        <p class="pillar__body">Клиент платит рублями, вы видите в кабинете рубли, отчёты в рублях. USDT — когда нужен вам.</p>
+      </div>
+
+      <div class="pillar pillar--third">
+        <div class="pillar__idx">04 / Надёжность</div>
+        <h3 class="pillar__title">Если что-то пошло не так — узнаёте от нас</h3>
+        <p class="pillar__body">Публичный changelog, статус сервисов, проактивные уведомления об инцидентах. Не через клиента.</p>
+      </div>
+
+      <div class="pillar pillar--third">
+        <div class="pillar__idx">05 / Онбординг</div>
+        <h3 class="pillar__title">Подключение после звонка</h3>
+        <p class="pillar__body">Документация публичная — можно полистать. Работа — после договора. Без «индивидуально».</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CALCULATOR -->
+<section class="calc" id="calc">
+  <div class="container">
+    <div class="calc__wrap">
+      <div class="calc__intro reveal">
+        <div class="section__eyebrow">Калькулятор</div>
+        <h2 class="section__title" style="text-align:left; margin-left:0; font-size: clamp(36px, 4.5vw, 64px); max-width:14ch;">Посчитайте прямо сейчас.</h2>
+        <p class="section__lead" style="text-align:left; margin-left:0;">Двиньте слайдеры — увидите диапазон комиссии под ваш оборот и тип бизнеса. Без звонка. Без «индивидуальных условий».</p>
+        <div style="margin-top:40px; padding: 20px; background: rgba(198,255,90,0.06); border: 1px solid rgba(198,255,90,0.22); border-radius: 16px;">
+          <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--accent-1); text-transform: uppercase; margin-bottom: 8px;">Диапазон фиксирован</div>
+          <div style="font-size: 14px; color: var(--ink-mute); line-height: 1.55;">На звонке вы получите точную цифру внутри этого диапазона — без «индивидуально через менеджера».</div>
+        </div>
+      </div>
+
+      <div class="calc__form reveal">
+        <div class="calc__field">
+          <div class="calc__label"><span>Оборот в месяц</span><span class="v" id="turnoverVal">5 000 000 ₽</span></div>
+          <input type="range" id="turnover" min="500000" max="30000000" step="100000" value="5000000">
+        </div>
+
+        <div class="calc__field">
+          <div class="calc__label"><span>Средний чек</span><span class="v" id="ticketVal">3 500 ₽</span></div>
+          <input type="range" id="ticket" min="500" max="50000" step="500" value="3500">
+        </div>
+
+        <div class="calc__field">
+          <div class="calc__label"><span>Тип бизнеса</span></div>
+          <div class="calc__tabs" id="bizTabs">
+            <button class="calc__tab active" data-tier="1.0">SaaS</button>
+            <button class="calc__tab" data-tier="1.15">VPN / Подписки</button>
+            <button class="calc__tab" data-tier="1.25">Онлайн-школа</button>
+          </div>
+        </div>
+
+        <div class="calc__output">
+          <div class="calc__output-row">
+            <span>Транзакций в месяц</span><strong id="txCount">1 428</strong>
+          </div>
+          <div class="calc__output-row">
+            <span>Объём в USDT (оценка)</span><strong id="usdtVol">53 763</strong>
+          </div>
+          <div class="calc__output-row highlight">
+            <span>Комиссия X-Hub</span><strong id="feeRange">1,8% — 2,1%</strong>
+          </div>
+          <div class="calc__bar"><div class="calc__bar-fill" id="feeBar"></div></div>
+          <div style="font-family: var(--mono); font-size: 11px; color: var(--ink-dim); margin-top: 16px; letter-spacing: 0.08em;">
+            // диапазон фиксирован в договоре — точная ставка определяется профилем платежей
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="voices" id="voices">
+  <div class="container">
+    <div class="voices__header reveal">
+      <div>
+        <div class="section__eyebrow">Мерчанты</div>
+        <h2 class="section__title" style="text-align:left; margin-left:0; max-width:18ch;">Что говорят владельцы онлайн-бизнеса.</h2>
+      </div>
+      <div class="voices__ctrl">
+        <button class="voices__btn" id="vPrev">←</button>
+        <button class="voices__btn" id="vNext">→</button>
+      </div>
+    </div>
+
+    <div class="voices__track-wrap">
+      <div class="voices__track" id="voicesTrack">
+        <div class="voice">
+          <div class="voice__role">Владелец VPN-сервиса</div>
+          <p class="voice__quote">«Подключился за день. Курс вижу до нажатия — раньше узнавал постфактум. Первый раз за три года бухгалтер не задаёт вопросов.»</p>
+          <div class="voice__meta"><span>Оборот</span><span class="val">~ 8M ₽/мес</span></div>
+        </div>
+        <div class="voice">
+          <div class="voice__role">Основатель онлайн-школы</div>
+          <p class="voice__quote">«Мне нужно было не "быстро", а "понятно". В кабинете вижу каждую комиссию отдельной строкой — спор с партнёром по выручке закрывается за 30 секунд.»</p>
+          <div class="voice__meta"><span>Оборот</span><span class="val">~ 12M ₽/мес</span></div>
+        </div>
+        <div class="voice">
+          <div class="voice__role">CFO SaaS-платформы</div>
+          <p class="voice__quote">«Раньше — три вкладки каждое утро: биржа, ЦБ, баланс. Теперь одна. Settlement приходит в USDT, я знаю сколько и когда.»</p>
+          <div class="voice__meta"><span>Оборот</span><span class="val">~ 22M ₽/мес</span></div>
+        </div>
+        <div class="voice">
+          <div class="voice__role">Владелец подписного сервиса</div>
+          <p class="voice__quote">«Без слов "индивидуально". Диапазон комиссии обсудили до договора — и внутри него с тех пор не прыгаем. Это редкость.»</p>
+          <div class="voice__meta"><span>Оборот</span><span class="val">~ 4M ₽/мес</span></div>
+        </div>
+        <div class="voice">
+          <div class="voice__role">Основатель digital-продукта</div>
+          <p class="voice__quote">«Инциденты? Были. Узнавал от X-Hub первым, с ETA. Не от клиента в чате поддержки. Вот где разница.»</p>
+          <div class="voice__meta"><span>Оборот</span><span class="val">~ 15M ₽/мес</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq">
+  <div class="container">
+    <div class="faq__wrap">
+      <div class="faq__header reveal">
+        <div class="section__eyebrow">Вопросы</div>
+        <h2 class="section__title">Короткие ответы на частое.</h2>
+      </div>
+
+      <div class="faq__list">
+        <div class="faq__item">
+          <div class="faq__q">Как долго подключение <div class="faq__plus"></div></div>
+          <div class="faq__a"><div class="faq__a-inner">После звонка и подписания договора — рабочий день на интеграцию. Документация публичная, спецификация вебхуков готова, тестовое окружение открывается сразу.</div></div>
+        </div>
+        <div class="faq__item">
+          <div class="faq__q">Какая комиссия <div class="faq__plus"></div></div>
+          <div class="faq__a"><div class="faq__a-inner">Диапазон — от 1,8% до 2,5% в зависимости от профиля платежей. Точная ставка фиксируется в договоре, в кабинете подсвечена отдельной строкой, на витрине — до каждой транзакции.</div></div>
+        </div>
+        <div class="faq__item">
+          <div class="faq__q">Где хранится USDT <div class="faq__plus"></div></div>
+          <div class="faq__a"><div class="faq__a-inner">На вашем кошельке. Мы не храним USDT за вас — settlement уходит напрямую на указанный адрес, сеть TRC-20 или ERC-20 на выбор.</div></div>
+        </div>
+        <div class="faq__item">
+          <div class="faq__q">Что видит клиент при оплате <div class="faq__plus"></div></div>
+          <div class="faq__a"><div class="faq__a-inner">Клиент видит обычную оплату в рублях по СБП — как в любой онлайн-кассе. Никакого упоминания криптовалют, никаких сторонних брендов. Только ваш логотип и сумма.</div></div>
+        </div>
+        <div class="faq__item">
+          <div class="faq__q">Работаете ли с юрлицами в РФ <div class="faq__plus"></div></div>
+          <div class="faq__a"><div class="faq__a-inner">Наш формат — юрлица вне РФ с русскоязычной выручкой (Кипр, Грузия, Сербия, Армения). Договор подписывается напрямую, без посредников.</div></div>
+        </div>
+        <div class="faq__item">
+          <div class="faq__q">Есть ли API <div class="faq__plus"></div></div>
+          <div class="faq__a"><div class="faq__a-inner">Да, REST-API с webhook-уведомлениями. Документация на docs.x-hub.online — можно полистать до звонка, чтобы понять глубину интеграции.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final" id="final">
+  <canvas id="final-canvas"></canvas>
+  <div class="container final__inner">
+    <div class="section__eyebrow reveal">Давайте обсуждать</div>
+    <h2 class="final__title reveal">
+      Каждый рубль<br>
+      <span class="accent">на виду.</span>
+    </h2>
+    <p class="final__lead reveal">
+      Подключение — после звонка. 25 минут. Без «индивидуально через менеджера». Честный разговор — в какую вилку комиссии вы попадаете и когда интегрируем.
+    </p>
+    <div class="final__ctas reveal">
+      <a href="mailto:hello@x-hub.online" class="btn btn-primary" data-magnetic>
+        <span>Обсудить подключение</span>
+        <svg class="btn__arrow" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a href="#" class="btn btn-ghost" data-magnetic>
+        <span>Документация API</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <div class="footer__brand">X · HUB</div>
+        <p class="footer__tag">Касса для онлайн-бизнеса. ₽ по СБП на входе, USDT на выходе. Каждый рубль на виду.</p>
+      </div>
+      <div class="footer__col">
+        <h4>Продукт</h4>
+        <ul>
+          <li><a href="#how">Как работает</a></li>
+          <li><a href="#pillars">Что внутри</a></li>
+          <li><a href="#calc">Калькулятор</a></li>
+          <li><a href="#">API</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Мерчанту</h4>
+        <ul>
+          <li><a href="#final">Демо</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#">Договор</a></li>
+          <li><a href="#">Status</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Контакты</h4>
+        <ul>
+          <li><a href="mailto:hello@x-hub.online">hello@x-hub.online</a></li>
+          <li><a href="#">Telegram</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bar">
+      <span>X-HUB · 2026 · Мы не раскрываем юрлицо. Мы раскрываем механизм.</span>
+      <span>Каждый рубль на виду ●</span>
+    </div>
+  </div>
+</footer>
+
+<!-- LIBRARIES -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script>
+/* Failsafe: if GSAP or module script fails, reveal page after 3s */
+(function(){
+  setTimeout(function(){
+    var pl = document.getElementById('preloader');
+    if (pl && pl.style.display !== 'none' && getComputedStyle(pl).opacity !== '0') {
+      pl.style.transition = 'opacity .4s';
+      pl.style.opacity = '0';
+      setTimeout(function(){ pl.style.display = 'none'; }, 450);
+      // force-reveal hero lines
+      document.querySelectorAll('.hero__h1 .line span, .hero__eyebrow, .hero__sub, .hero__ctas, .hero__tagline').forEach(function(el){
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+      });
+      console.warn('[X-Hub 04] Preloader failsafe fired — GSAP or module script likely failed to load');
+    }
+  }, 3000);
+})();
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ========== LENIS SMOOTH SCROLL ========== */
+const LenisCtor = window.Lenis || (window.Lenis && window.Lenis.default) || null;
+let lenis = null;
+if (LenisCtor) {
+  lenis = new LenisCtor({
+    duration: 1.1,
+    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    smoothWheel: true,
+  });
+  function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+  requestAnimationFrame(raf);
+}
+
+gsap.registerPlugin(ScrollTrigger);
+if (lenis) {
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
+/* ========== CUSTOM CURSOR ========== */
+const cDot = document.getElementById('cursorDot');
+const cRing = document.getElementById('cursorRing');
+let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+let rx = mx, ry = my;
+window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function cursorLoop() {
+  rx += (mx - rx) * 0.18;
+  ry += (my - ry) * 0.18;
+  cDot.style.transform = `translate(${mx}px, ${my}px) translate(-50%, -50%)`;
+  cRing.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+  requestAnimationFrame(cursorLoop);
+}
+cursorLoop();
+
+document.querySelectorAll('a, button, [data-magnetic], .faq__item, input[type=range]').forEach(el => {
+  el.addEventListener('mouseenter', () => cRing.classList.add('hover'));
+  el.addEventListener('mouseleave', () => cRing.classList.remove('hover'));
+});
+
+/* ========== MAGNETIC BUTTONS ========== */
+document.querySelectorAll('[data-magnetic]').forEach(el => {
+  el.addEventListener('mousemove', e => {
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    gsap.to(el, { x: x * 0.35, y: y * 0.35, duration: 0.6, ease: 'power3.out' });
+  });
+  el.addEventListener('mouseleave', () => {
+    gsap.to(el, { x: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.5)' });
+  });
+});
+
+/* ========== PRELOADER ========== */
+const plNum = document.getElementById('plNum');
+const plBar = document.getElementById('plBar');
+const preloader = document.getElementById('preloader');
+const plLogo = document.querySelector('#preloader .pl-logo');
+
+const plTl = gsap.timeline();
+plTl.to(plLogo, { opacity: 1, duration: 0.5, ease: 'power2.out' })
+  .to({ n: 0 }, {
+    n: 100, duration: 1.6, ease: 'power2.inOut',
+    onUpdate() {
+      const v = Math.round(this.targets()[0].n);
+      plNum.textContent = v;
+      plBar.style.transform = `scaleX(${v / 100})`;
+    }
+  }, '<')
+  .to(preloader, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, '+=0.15')
+  .set(preloader, { display: 'none' })
+  .add(() => initHeroReveal());
+
+function initHeroReveal() {
+  const tl = gsap.timeline();
+  tl.to('.hero__h1 .line span', { y: '0%', duration: 1.1, ease: 'power3.out', stagger: 0.08 })
+    .to('.hero__eyebrow', { opacity: 1, duration: 0.6 }, '-=0.9')
+    .to('.hero__sub', { opacity: 1, y: 0, duration: 0.7 }, '-=0.5')
+    .to('.hero__ctas', { opacity: 1, y: 0, duration: 0.7 }, '-=0.5')
+    .to('.hero__meta', { opacity: 1, y: 0, duration: 0.7 }, '-=0.4');
+}
+
+/* ========== NAV HIDE / SHOW ========== */
+const nav = document.getElementById('nav');
+let lastScroll = 0;
+function navTick(y) {
+  if (y > lastScroll && y > 120) nav.classList.add('hidden');
+  else nav.classList.remove('hidden');
+  lastScroll = y;
+}
+if (lenis) {
+  lenis.on('scroll', e => navTick(e.scroll));
+} else {
+  window.addEventListener('scroll', () => navTick(window.scrollY), { passive: true });
+}
+
+/* ========== HERO 3D: PARTICLE SPHERE ========== */
+const heroCanvas = document.getElementById('hero-canvas');
+const heroRenderer = new THREE.WebGLRenderer({ canvas: heroCanvas, antialias: true, alpha: true });
+heroRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+heroRenderer.setSize(window.innerWidth, window.innerHeight);
+
+const heroScene = new THREE.Scene();
+const heroCam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+heroCam.position.z = 5;
+
+// Mesh gradient background plane (shader)
+const bgGeom = new THREE.PlaneGeometry(30, 18);
+const bgMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uMouse: { value: new THREE.Vector2(0, 0) },
+    uRes: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uTime;
+    uniform vec2 uMouse;
+
+    // 2D simplex-ish noise
+    vec2 hash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return -1.0 + 2.0 * fract(sin(p) * 43758.5453123); }
+    float noise(vec2 p) {
+      const float K1 = 0.366025404, K2 = 0.211324865;
+      vec2 i = floor(p + (p.x + p.y) * K1);
+      vec2 a = p - i + (i.x + i.y) * K2;
+      float m = step(a.y, a.x);
+      vec2 o = vec2(m, 1.0 - m);
+      vec2 b = a - o + K2;
+      vec2 c = a - 1.0 + 2.0 * K2;
+      vec3 h = max(0.5 - vec3(dot(a, a), dot(b, b), dot(c, c)), 0.0);
+      vec3 n = h * h * h * h * vec3(dot(a, hash(i + 0.0)), dot(b, hash(i + o)), dot(c, hash(i + 1.0)));
+      return dot(n, vec3(70.0));
+    }
+
+    void main() {
+      vec2 uv = vUv;
+      vec2 p = (uv - 0.5) * 2.0;
+      float t = uTime * 0.08;
+
+      float n1 = noise(p * 1.3 + vec2(t, -t * 0.5));
+      float n2 = noise(p * 2.4 - vec2(t * 0.7, t));
+      float n3 = noise(p * 0.7 + vec2(-t, t * 0.3) + uMouse * 0.5);
+
+      vec3 c1 = vec3(0.78, 1.0, 0.35);   // #C6FF5A
+      vec3 c2 = vec3(0.48, 1.0, 0.70);   // #7AFFB2
+      vec3 c3 = vec3(0.83, 0.71, 0.46);  // #D4B676
+      vec3 base = vec3(0.028, 0.028, 0.035);
+
+      vec3 col = mix(c1, c2, n1 * 0.5 + 0.5);
+      col = mix(col, c3, n2 * 0.5 + 0.5);
+
+      float glow = smoothstep(0.25, -0.7, length(p) - n3 * 0.35);
+      col = mix(base, col, glow * 0.22);
+
+      // Vignette
+      float vig = smoothstep(1.6, 0.1, length(p));
+      col *= 0.7 + vig * 0.3;
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+  depthWrite: false
+});
+const bgMesh = new THREE.Mesh(bgGeom, bgMat);
+bgMesh.position.z = -5;
+heroScene.add(bgMesh);
+
+// Particle sphere — RUB to USDT flow
+const PARTICLE_COUNT = 5000;
+const positions = new Float32Array(PARTICLE_COUNT * 3);
+const origins = new Float32Array(PARTICLE_COUNT * 3);
+const targets = new Float32Array(PARTICLE_COUNT * 3);
+const sizes = new Float32Array(PARTICLE_COUNT);
+const phases = new Float32Array(PARTICLE_COUNT);
+
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  // Fibonacci sphere
+  const theta = Math.acos(1 - 2 * (i + 0.5) / PARTICLE_COUNT);
+  const phi = Math.PI * (1 + Math.sqrt(5)) * i;
+  const r = 1.6 + (Math.random() - 0.5) * 0.1;
+  const x = r * Math.sin(theta) * Math.cos(phi);
+  const y = r * Math.sin(theta) * Math.sin(phi);
+  const z = r * Math.cos(theta);
+
+  origins[i * 3] = x;
+  origins[i * 3 + 1] = y;
+  origins[i * 3 + 2] = z;
+  positions[i * 3] = x;
+  positions[i * 3 + 1] = y;
+  positions[i * 3 + 2] = z;
+
+  // Target — flow toward the right side (settlement)
+  targets[i * 3] = x + 1.2 + Math.random() * 0.4;
+  targets[i * 3 + 1] = y * 0.6;
+  targets[i * 3 + 2] = z + 0.4;
+
+  sizes[i] = Math.random() * 0.25 + 0.15;
+  phases[i] = Math.random() * Math.PI * 2;
+}
+
+const pGeom = new THREE.BufferGeometry();
+pGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+pGeom.setAttribute('origin', new THREE.BufferAttribute(origins, 3));
+pGeom.setAttribute('target', new THREE.BufferAttribute(targets, 3));
+pGeom.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+pGeom.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+const pMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: { value: 0 },
+    uMouse: { value: new THREE.Vector3() },
+    uFlow: { value: 0.0 },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+  },
+  vertexShader: `
+    attribute vec3 origin;
+    attribute vec3 target;
+    attribute float aSize;
+    attribute float aPhase;
+    uniform float uTime;
+    uniform float uFlow;
+    uniform vec3 uMouse;
+    uniform float uPixelRatio;
+    varying float vGlow;
+    varying float vFlow;
+
+    void main() {
+      // Breathing offset
+      float t = uTime * 0.8 + aPhase;
+      vec3 breathe = origin * (1.0 + sin(t) * 0.02);
+
+      // Orbit animation (subtle)
+      float orbAng = uTime * 0.06;
+      mat3 rot = mat3(
+        cos(orbAng), 0.0, sin(orbAng),
+        0.0, 1.0, 0.0,
+        -sin(orbAng), 0.0, cos(orbAng)
+      );
+      vec3 orbited = rot * breathe;
+
+      // Flow toward target (constant subtle flow)
+      float flowMix = 0.0;
+      flowMix = 0.35 + 0.15 * sin(t * 0.6);
+
+      vec3 pos = mix(orbited, target, flowMix * 0.5);
+
+      // Mouse repulsion
+      vec3 toMouse = pos - uMouse;
+      float dist = length(toMouse);
+      float repel = smoothstep(1.8, 0.0, dist) * 0.5;
+      pos += normalize(toMouse + vec3(0.0001)) * repel;
+
+      vGlow = 0.5 + 0.5 * sin(t * 1.2);
+      vFlow = flowMix;
+
+      vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+      gl_Position = projectionMatrix * mvPos;
+      gl_PointSize = aSize * (180.0 / -mvPos.z) * uPixelRatio;
+    }
+  `,
+  fragmentShader: `
+    varying float vGlow;
+    varying float vFlow;
+    void main() {
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv);
+      if (d > 0.5) discard;
+      float a = smoothstep(0.5, 0.0, d);
+
+      vec3 rubColor = vec3(0.78, 1.0, 0.35);   // green
+      vec3 usdtColor = vec3(0.83, 0.71, 0.46); // gold
+      vec3 midColor = vec3(0.48, 1.0, 0.70);   // mint
+
+      vec3 col = mix(rubColor, midColor, vFlow * 2.0);
+      col = mix(col, usdtColor, max(0.0, vFlow * 2.0 - 1.0));
+
+      col *= (0.6 + vGlow * 0.6);
+      gl_FragColor = vec4(col, a * 0.95);
+    }
+  `
+});
+
+const particles = new THREE.Points(pGeom, pMat);
+particles.position.set(1.6, 0.2, 0);
+heroScene.add(particles);
+
+// Glow ring (the "singular point" through which RUB flows into USDT)
+const ringGeom = new THREE.RingGeometry(0.02, 0.12, 64);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xC6FF5A, transparent: true, opacity: 0.7, side: THREE.DoubleSide });
+const ring = new THREE.Mesh(ringGeom, ringMat);
+ring.position.set(2.2, 0.2, 0.2);
+heroScene.add(ring);
+
+// Mouse interaction
+const heroMouse3D = new THREE.Vector3(0, 0, 0);
+const raycaster = new THREE.Raycaster();
+const ndcMouse = new THREE.Vector2();
+const mousePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+
+window.addEventListener('mousemove', e => {
+  ndcMouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  ndcMouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ndcMouse, heroCam);
+  const pt = new THREE.Vector3();
+  raycaster.ray.intersectPlane(mousePlane, pt);
+  heroMouse3D.lerp(pt, 0.12);
+  bgMat.uniforms.uMouse.value.set(ndcMouse.x, ndcMouse.y);
+});
+
+// Hero parallax via scroll
+let heroProgress = 0;
+ScrollTrigger.create({
+  trigger: '.hero',
+  start: 'top top',
+  end: 'bottom top',
+  onUpdate(self) { heroProgress = self.progress; }
+});
+
+const clock = new THREE.Clock();
+function heroRender() {
+  const t = clock.getElapsedTime();
+  bgMat.uniforms.uTime.value = t;
+  pMat.uniforms.uTime.value = t;
+  pMat.uniforms.uMouse.value.copy(heroMouse3D);
+
+  particles.rotation.y = t * 0.04 + heroProgress * 0.8;
+  particles.rotation.x = Math.sin(t * 0.3) * 0.08 + heroProgress * 0.3;
+
+  ring.rotation.z = t * 0.3;
+  ring.scale.setScalar(1 + Math.sin(t * 1.5) * 0.08);
+
+  // Camera parallax
+  heroCam.position.x += (ndcMouse.x * 0.35 - heroCam.position.x) * 0.04;
+  heroCam.position.y += (ndcMouse.y * 0.2 - heroCam.position.y) * 0.04;
+  heroCam.position.z = 5 + heroProgress * 2;
+  heroCam.lookAt(0, 0, 0);
+
+  heroRenderer.render(heroScene, heroCam);
+  requestAnimationFrame(heroRender);
+}
+heroRender();
+
+window.addEventListener('resize', () => {
+  heroCam.aspect = window.innerWidth / window.innerHeight;
+  heroCam.updateProjectionMatrix();
+  heroRenderer.setSize(window.innerWidth, window.innerHeight);
+  bgMat.uniforms.uRes.value.set(window.innerWidth, window.innerHeight);
+});
+
+/* ========== FINAL CTA 3D ========== */
+const finCanvas = document.getElementById('final-canvas');
+const finRenderer = new THREE.WebGLRenderer({ canvas: finCanvas, antialias: true, alpha: true });
+finRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+function resizeFinal() {
+  const w = finCanvas.clientWidth || window.innerWidth;
+  const h = finCanvas.clientHeight || 800;
+  finRenderer.setSize(w, h, false);
+}
+
+const finScene = new THREE.Scene();
+const finCam = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+finCam.position.z = 4;
+
+// Torus knot / icosphere wireframe — rotating coin
+const icoGeom = new THREE.IcosahedronGeometry(1.4, 3);
+const icoMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 }
+  },
+  vertexShader: `
+    varying vec3 vN;
+    varying vec3 vPos;
+    uniform float uTime;
+    void main() {
+      vN = normal;
+      vec3 pos = position + normal * 0.08 * sin(position.x * 3.0 + uTime * 0.8) * cos(position.y * 3.0 + uTime * 0.6);
+      vPos = pos;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vN;
+    varying vec3 vPos;
+    uniform float uTime;
+    void main() {
+      float f = pow(1.0 - abs(dot(normalize(vN), vec3(0.0, 0.0, 1.0))), 2.0);
+      vec3 c1 = vec3(0.78, 1.0, 0.35);
+      vec3 c2 = vec3(0.48, 1.0, 0.70);
+      vec3 c3 = vec3(0.83, 0.71, 0.46);
+      vec3 col = mix(c2, c1, sin(vPos.y * 2.0 + uTime) * 0.5 + 0.5);
+      col = mix(col, c3, sin(vPos.x * 2.0 - uTime * 0.5) * 0.5 + 0.5);
+      col *= (0.35 + f * 0.9);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+  wireframe: true
+});
+const ico = new THREE.Mesh(icoGeom, icoMat);
+finScene.add(ico);
+
+// Surrounding particles
+const fpCount = 1200;
+const fpPos = new Float32Array(fpCount * 3);
+for (let i = 0; i < fpCount; i++) {
+  const r = 2.5 + Math.random() * 2.5;
+  const th = Math.random() * Math.PI * 2;
+  const ph = Math.acos(2 * Math.random() - 1);
+  fpPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+  fpPos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
+  fpPos[i * 3 + 2] = r * Math.cos(ph);
+}
+const fpGeom = new THREE.BufferGeometry();
+fpGeom.setAttribute('position', new THREE.BufferAttribute(fpPos, 3));
+const fpMat = new THREE.PointsMaterial({
+  color: 0xC6FF5A, size: 0.02, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false
+});
+const fp = new THREE.Points(fpGeom, fpMat);
+finScene.add(fp);
+
+const fClock = new THREE.Clock();
+function finRender() {
+  const t = fClock.getElapsedTime();
+  icoMat.uniforms.uTime.value = t;
+  ico.rotation.x = t * 0.15;
+  ico.rotation.y = t * 0.25;
+  fp.rotation.y = -t * 0.04;
+  fp.rotation.x = t * 0.02;
+
+  finCam.aspect = (finCanvas.clientWidth || window.innerWidth) / (finCanvas.clientHeight || 800);
+  finCam.updateProjectionMatrix();
+  finRenderer.render(finScene, finCam);
+  requestAnimationFrame(finRender);
+}
+resizeFinal();
+finRender();
+window.addEventListener('resize', resizeFinal);
+
+/* ========== SCROLL REVEALS ========== */
+gsap.utils.toArray('.reveal').forEach(el => {
+  gsap.to(el, {
+    opacity: 1, y: 0, duration: 1, ease: 'power3.out',
+    scrollTrigger: { trigger: el, start: 'top 85%' }
+  });
+});
+
+/* ========== SAGA SCROLL ANIMATION ========== */
+const stages = gsap.utils.toArray('.saga__stage');
+const sagaLine = document.getElementById('sagaLine');
+
+ScrollTrigger.create({
+  trigger: '.saga__pipeline',
+  start: 'top 70%',
+  end: 'bottom 60%',
+  scrub: 0.8,
+  onUpdate(self) {
+    const p = self.progress;
+    sagaLine.style.transform = `translateY(-50%) scaleX(${p})`;
+    stages.forEach((s, i) => {
+      const stageP = p * stages.length;
+      if (stageP >= i + 0.4) s.classList.add('active');
+      else s.classList.remove('active');
+    });
+  }
+});
+
+// Saga money count-up (recalcs when in view)
+const sagaInEl = document.getElementById('sagaIn');
+const sagaOutEl = document.getElementById('sagaOut');
+ScrollTrigger.create({
+  trigger: '.saga__money-flow',
+  start: 'top 75%',
+  once: true,
+  onEnter() {
+    gsap.fromTo({ v: 0 }, { v: 0 }, {
+      v: 10000, duration: 1.8, ease: 'power2.out',
+      onUpdate() { sagaInEl.textContent = Math.round(this.targets()[0].v).toLocaleString('ru-RU'); }
+    });
+    gsap.fromTo({ v: 0 }, { v: 0 }, {
+      v: 106.50, duration: 1.8, ease: 'power2.out', delay: 0.15,
+      onUpdate() { sagaOutEl.textContent = this.targets()[0].v.toFixed(2); }
+    });
+  }
+});
+
+/* ========== PILLAR HOVER GLOW ========== */
+document.querySelectorAll('.pillar').forEach(p => {
+  p.addEventListener('mousemove', e => {
+    const r = p.getBoundingClientRect();
+    p.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    p.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+});
+
+/* ========== CALCULATOR ========== */
+const turnover = document.getElementById('turnover');
+const ticket = document.getElementById('ticket');
+const turnoverVal = document.getElementById('turnoverVal');
+const ticketVal = document.getElementById('ticketVal');
+const txCount = document.getElementById('txCount');
+const usdtVol = document.getElementById('usdtVol');
+const feeRange = document.getElementById('feeRange');
+const feeBar = document.getElementById('feeBar');
+const bizTabs = document.querySelectorAll('.calc__tab');
+let tier = 1.0;
+
+bizTabs.forEach(b => b.addEventListener('click', () => {
+  bizTabs.forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  tier = parseFloat(b.dataset.tier);
+  recalc();
+}));
+
+function fmtRub(n) { return n.toLocaleString('ru-RU') + ' ₽'; }
+function recalc() {
+  const to = +turnover.value;
+  const tk = +ticket.value;
+  turnoverVal.textContent = fmtRub(to);
+  ticketVal.textContent = fmtRub(tk);
+
+  const tx = Math.round(to / tk);
+  const usdt = Math.round(to / 93.2 * 0.98);
+  const baseLow = 1.8 * tier;
+  const baseHigh = 2.1 * tier;
+
+  // Animate count-up
+  animateNum(txCount, tx, (v) => Math.round(v).toLocaleString('ru-RU'));
+  animateNum(usdtVol, usdt, (v) => Math.round(v).toLocaleString('ru-RU'));
+  feeRange.textContent = `${baseLow.toFixed(1).replace('.', ',')}% — ${baseHigh.toFixed(1).replace('.', ',')}%`;
+
+  // Bar fill — lower fee = more filled
+  const fillPct = Math.max(18, 100 - (baseLow + baseHigh) * 12);
+  feeBar.style.width = fillPct + '%';
+}
+
+const numState = new WeakMap();
+function animateNum(el, target, fmt) {
+  const prev = numState.get(el) ?? target;
+  numState.set(el, target);
+  gsap.fromTo({ v: prev }, { v: prev }, {
+    v: target, duration: 0.6, ease: 'power2.out',
+    onUpdate() { el.textContent = fmt(this.targets()[0].v); }
+  });
+}
+
+turnover.addEventListener('input', recalc);
+ticket.addEventListener('input', recalc);
+recalc();
+
+/* ========== VOICES CAROUSEL ========== */
+const vTrack = document.getElementById('voicesTrack');
+const vPrev = document.getElementById('vPrev');
+const vNext = document.getElementById('vNext');
+let vIdx = 0;
+const vCards = vTrack.children;
+function vUpdate() {
+  const card = vCards[0];
+  const step = card.getBoundingClientRect().width + 20;
+  const maxIdx = vCards.length - 1;
+  vIdx = Math.max(0, Math.min(vIdx, maxIdx));
+  vTrack.style.transform = `translateX(-${vIdx * step}px)`;
+}
+vPrev.addEventListener('click', () => { vIdx--; vUpdate(); });
+vNext.addEventListener('click', () => { vIdx++; vUpdate(); });
+window.addEventListener('resize', vUpdate);
+vUpdate();
+
+/* ========== FAQ ========== */
+document.querySelectorAll('.faq__item').forEach(item => {
+  item.addEventListener('click', () => item.classList.toggle('open'));
+});
+
+/* ========== HERO H1 CHAR PREP ========== */
+// Initial hidden states
+gsap.set('.hero__sub, .hero__ctas, .hero__meta', { y: 24 });
+
+/* ========== HERO PARALLAX ON SCROLL ========== */
+gsap.to('.hero__inner', {
+  y: -120, opacity: 0.25,
+  scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
+});
+
+console.log('%c X · HUB ', 'background: #C6FF5A; color: #000; font-family: monospace; font-weight: 700; padding: 6px 12px;');
+console.log('%c Каждый рубль на виду ', 'color: #C6FF5A; font-family: monospace;');
+
+</script>
+
+</body>
+</html>

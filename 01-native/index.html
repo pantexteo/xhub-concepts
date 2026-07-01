@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="X-Hub — касса для онлайн-бизнеса: ₽ по СБП на входе, USDT на выходе." />
+<title>X-Hub — Каждый рубль на виду</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #0A0A0B;
+  --bg-2: #111113;
+  --bg-3: #16161a;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-3: rgba(255, 255, 255, 0.18);
+  --text: #F5F5F7;
+  --text-dim: rgba(245, 245, 247, 0.62);
+  --text-faint: rgba(245, 245, 247, 0.38);
+  --lime: #C4F030;
+  --lime-dim: rgba(196, 240, 48, 0.55);
+  --lime-ghost: rgba(196, 240, 48, 0.08);
+  --amber: #F2B33A;
+  --rose: #FF6A6A;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-feature-settings: 'ss01', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.02em;
+  font-feature-settings: 'tnum';
+}
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+
+/* ── Layout container ── */
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 72px);
+}
+
+/* ── Nav / Header ── */
+.nav-top {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 50;
+  padding: 20px 0;
+  background: linear-gradient(to bottom, rgba(10, 10, 11, 0.92) 0%, rgba(10, 10, 11, 0.75) 70%, transparent 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: padding 0.3s ease;
+}
+
+.nav-top.scrolled {
+  padding: 12px 0;
+  background: rgba(10, 10, 11, 0.94);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.brand::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 14px var(--lime-dim);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.92); }
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.nav-links a {
+  transition: color 0.2s;
+}
+
+.nav-links a:hover {
+  color: var(--text);
+}
+
+.nav-cta {
+  padding: 9px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text);
+  transition: all 0.2s;
+}
+
+.nav-cta:hover {
+  border-color: var(--lime-dim);
+  background: var(--lime-ghost);
+  color: var(--lime);
+}
+
+@media (max-width: 720px) {
+  .nav-links a:not(.nav-cta) { display: none; }
+}
+
+/* ── Shared section framing ── */
+section {
+  position: relative;
+  padding: clamp(80px, 11vh, 140px) 0;
+  border-top: 1px solid var(--line);
+}
+
+section:first-of-type { border-top: none; }
+
+.eyebrow {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 20px;
+  height: 1px;
+  background: var(--lime);
+}
+
+h1 { font-size: clamp(44px, 7.5vw, 96px); font-weight: 600; line-height: 1; letter-spacing: -0.035em; }
+h2 { font-size: clamp(32px, 4.5vw, 56px); font-weight: 600; line-height: 1.05; letter-spacing: -0.025em; }
+h3 { font-size: clamp(20px, 2.2vw, 28px); font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; }
+
+.lead {
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.55;
+  color: var(--text-dim);
+  max-width: 720px;
+  font-weight: 300;
+}
+
+.accent { color: var(--lime); }
+
+/* ── HERO ── */
+.hero {
+  padding-top: clamp(140px, 18vh, 200px);
+  padding-bottom: clamp(80px, 10vh, 120px);
+  position: relative;
+  overflow: hidden;
+}
+
+.aperture {
+  position: absolute;
+  width: clamp(400px, 55vw, 720px);
+  height: clamp(400px, 55vw, 720px);
+  background: radial-gradient(circle, rgba(196, 240, 48, 0.09) 0%, transparent 62%);
+  filter: blur(48px);
+  pointer-events: none;
+  top: 20%;
+  right: -10%;
+  z-index: 0;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-tagline {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hero-tagline::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: var(--lime);
+}
+
+.hero h1 {
+  max-width: 1100px;
+}
+
+.hero h1 .period {
+  color: var(--lime);
+}
+
+.hero-sub {
+  margin-top: 32px;
+  font-size: clamp(18px, 1.8vw, 22px);
+  line-height: 1.5;
+  color: var(--text-dim);
+  max-width: 820px;
+  font-weight: 300;
+}
+
+.hero-cta {
+  margin-top: 48px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  border: 1px solid transparent;
+  letter-spacing: -0.005em;
+}
+
+.btn-primary {
+  background: var(--lime);
+  color: #0A0A0B;
+  border-color: var(--lime);
+}
+
+.btn-primary:hover {
+  background: #d4ff47;
+  border-color: #d4ff47;
+  transform: translateY(-1px);
+}
+
+.btn-primary .arrow {
+  transition: transform 0.25s;
+}
+
+.btn-primary:hover .arrow { transform: translateX(3px); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line-2);
+}
+
+.btn-ghost:hover {
+  border-color: var(--lime-dim);
+  background: var(--lime-ghost);
+}
+
+.hero-meta {
+  margin-top: 56px;
+  display: flex;
+  gap: clamp(24px, 4vw, 56px);
+  flex-wrap: wrap;
+}
+
+.hero-meta .metric {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.metric-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* ── SAGA diagram section ── */
+.saga-section {
+  padding: clamp(80px, 11vh, 140px) 0;
+}
+
+.saga-head {
+  max-width: 820px;
+  margin-bottom: 64px;
+}
+
+.saga {
+  display: grid;
+  grid-template-columns: 1fr auto 1.1fr auto 1fr;
+  gap: clamp(10px, 1.4vw, 20px);
+  align-items: stretch;
+  position: relative;
+}
+
+.saga-node {
+  position: relative;
+  padding: 28px 26px;
+  border-radius: 18px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.018);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+  transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.saga-node.active {
+  border-color: rgba(196, 240, 48, 0.45);
+  background: rgba(196, 240, 48, 0.045);
+  transform: translateY(-3px);
+}
+
+.saga-node.active .saga-node-label {
+  color: var(--lime);
+}
+
+.saga-node-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.saga-node-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  transition: color 0.4s;
+}
+
+.saga-node-title {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin-top: 4px;
+}
+
+.saga-node-amount {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.saga-node-amount .unit {
+  font-size: 0.55em;
+  color: var(--text-faint);
+  margin-left: 4px;
+}
+
+.saga-node-sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.saga-node-dot {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-3);
+  transition: all 0.4s;
+}
+
+.saga-node.active .saga-node-dot {
+  background: var(--lime);
+  box-shadow: 0 0 14px var(--lime-dim);
+}
+
+.saga-arrow {
+  align-self: center;
+  position: relative;
+  height: 2px;
+  width: 100%;
+  min-width: 40px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.saga-arrow::before {
+  content: '';
+  position: absolute;
+  left: -40%;
+  top: 0;
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(to right, transparent, var(--lime), transparent);
+  opacity: 0;
+}
+
+.saga-arrow.active::before {
+  opacity: 1;
+  animation: sagaFlow 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sagaFlow {
+  from { left: -40%; }
+  to { left: 100%; }
+}
+
+.saga-arrow-tip {
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--line-3);
+  border-top: 2px solid var(--line-3);
+  transform: translateY(-50%) rotate(45deg);
+  transition: all 0.4s;
+}
+
+.saga-arrow.active .saga-arrow-tip {
+  border-color: var(--lime);
+}
+
+.saga-legend {
+  margin-top: 40px;
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.saga-legend-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.saga-legend-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 10px var(--lime-dim);
+}
+
+/* ── Pillars section ── */
+.pillars-head {
+  max-width: 820px;
+  margin-bottom: 64px;
+}
+
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.pillar {
+  padding: 28px 26px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.018);
+  border: 1px solid var(--line);
+  transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 260px;
+}
+
+.pillar:hover {
+  border-color: var(--line-3);
+  background: rgba(255, 255, 255, 0.028);
+  transform: translateY(-2px);
+}
+
+.pillar-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--lime);
+}
+
+.pillar-title {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.pillar-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.pillar-proof {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+.pillar.featured {
+  background: rgba(196, 240, 48, 0.035);
+  border-color: rgba(196, 240, 48, 0.28);
+}
+
+.pillar.featured:hover {
+  background: rgba(196, 240, 48, 0.055);
+  border-color: rgba(196, 240, 48, 0.4);
+}
+
+@media (max-width: 960px) {
+  .pillars { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  .pillars { grid-template-columns: 1fr; }
+}
+
+/* ── Calculator section ── */
+.calc-section {
+  padding: clamp(80px, 11vh, 140px) 0;
+}
+
+.calc-head {
+  max-width: 820px;
+  margin-bottom: 48px;
+}
+
+.calc {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.calc-panel {
+  padding: 32px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.018);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.calc-result {
+  padding: 36px;
+  border-radius: 20px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.calc-result::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -80px;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(196, 240, 48, 0.07) 0%, transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+}
+
+.calc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.calc-field-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.calc-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.calc-opt {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  color: var(--text-dim);
+  font-size: 13px;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.calc-opt:hover {
+  border-color: var(--line-3);
+  color: var(--text);
+}
+
+.calc-opt.active {
+  background: var(--lime-ghost);
+  border-color: var(--lime-dim);
+  color: var(--lime);
+}
+
+.calc-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.calc-slider-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.calc-slider-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.015em;
+}
+
+.calc-slider-caption {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--text-faint);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.calc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--line-2);
+  outline: none;
+  border-radius: 2px;
+  margin: 0;
+}
+
+.calc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--lime);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--lime), 0 0 12px var(--lime-dim);
+  transition: transform 0.15s;
+}
+
+.calc-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.calc-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--lime);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--lime), 0 0 12px var(--lime-dim);
+}
+
+.calc-result-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.calc-result-rate {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(52px, 7vw, 88px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.calc-result-rate .sep {
+  color: var(--text-faint);
+  font-size: 0.5em;
+  font-weight: 300;
+}
+
+.calc-result-rate .unit {
+  font-size: 0.35em;
+  color: var(--text-dim);
+  margin-left: 4px;
+}
+
+.calc-result-hint {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-dim);
+  max-width: 380px;
+}
+
+.calc-result-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  position: relative;
+  z-index: 1;
+}
+
+.calc-breakdown-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.calc-breakdown-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.calc-breakdown-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-footnote {
+  margin-top: 24px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-faint);
+  max-width: 820px;
+}
+
+@media (max-width: 880px) {
+  .calc { grid-template-columns: 1fr; }
+}
+
+/* ── FAQ ── */
+.faq-head {
+  max-width: 820px;
+  margin-bottom: 48px;
+}
+
+.faq-list {
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq-item {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.faq-item:hover {
+  border-color: var(--line-2);
+}
+
+.faq-item.open {
+  border-color: var(--line-3);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.faq-q {
+  width: 100%;
+  padding: 22px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.faq-q-text {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.faq-q-mark {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--lime);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  flex-shrink: 0;
+}
+
+.faq-toggle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+
+.faq-item.open .faq-toggle {
+  background: var(--lime);
+  color: #0A0A0B;
+  border-color: var(--lime);
+  transform: rotate(45deg);
+}
+
+.faq-a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.faq-item.open .faq-a {
+  max-height: 500px;
+}
+
+.faq-a-inner {
+  padding: 0 26px 22px 62px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--text-dim);
+}
+
+/* ── Final CTA ── */
+.final {
+  padding: clamp(100px, 14vh, 180px) 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.final .aperture {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.7;
+}
+
+.final-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 820px;
+}
+
+.final h2 {
+  font-size: clamp(40px, 6vw, 72px);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.final-sub {
+  margin-top: 28px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.55;
+  color: var(--text-dim);
+  max-width: 620px;
+  font-weight: 300;
+}
+
+.final-cta {
+  margin-top: 44px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.final-info {
+  margin-top: 72px;
+  display: flex;
+  gap: clamp(32px, 6vw, 72px);
+  flex-wrap: wrap;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+
+.final-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.final-info-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.final-info-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.final-info-value a:hover { color: var(--lime); }
+
+/* ── Footer ── */
+footer {
+  padding: 32px 0 40px;
+  border-top: 1px solid var(--line);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.ftr-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.ftr-links {
+  display: flex;
+  gap: 28px;
+}
+
+.ftr-links a {
+  transition: color 0.2s;
+}
+
+.ftr-links a:hover { color: var(--text); }
+
+/* ── Responsive collapse for saga ── */
+@media (max-width: 960px) {
+  .saga {
+    grid-template-columns: 1fr;
+  }
+  .saga-arrow {
+    height: 40px;
+    width: 2px;
+    justify-self: center;
+    background: var(--line);
+  }
+  .saga-arrow::before {
+    left: 0;
+    top: -40%;
+    width: 100%;
+    height: 40%;
+    background: linear-gradient(to bottom, transparent, var(--lime), transparent);
+  }
+  .saga-arrow.active::before {
+    animation: sagaFlowV 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes sagaFlowV {
+    from { top: -40%; }
+    to { top: 100%; }
+  }
+  .saga-arrow-tip {
+    right: 50%;
+    top: auto;
+    bottom: -1px;
+    transform: translateX(50%) rotate(135deg);
+  }
+  .saga-node {
+    min-height: auto;
+  }
+}
+
+/* subtle fade-in on scroll */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+</style>
+</head>
+<body>
+
+<!-- ── Top Navigation ── -->
+<div class="nav-top" id="nav-top">
+  <div class="wrap nav-inner">
+    <a href="#top" class="brand">X-HUB</a>
+    <nav class="nav-links">
+      <a href="#how">Как работает</a>
+      <a href="#pillars">Принципы</a>
+      <a href="#pricing">Тарифы</a>
+      <a href="#faq">Вопросы</a>
+      <a href="#cta" class="nav-cta">Обсудить подключение</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ── HERO ── -->
+<section class="hero" id="top">
+  <div class="aperture"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-tagline">Каждый рубль на виду</div>
+    <h1>
+      Платежи должны быть<br/>скучными<span class="period">.</span> Мы сделали<br/>скучно<span class="period">.</span>
+    </h1>
+    <p class="hero-sub">
+      Касса для онлайн-бизнеса. Клиенты платят рублями через СБП — вы получаете USDT на свой кошелёк. Курс и комиссия — на экране до каждой транзакции.
+    </p>
+    <div class="hero-cta">
+      <a href="#cta" class="btn btn-primary">
+        Обсудить подключение
+        <span class="arrow mono">→</span>
+      </a>
+      <a href="https://docs.x-hub.online" class="btn btn-ghost" target="_blank" rel="noopener">
+        Посмотреть документацию
+      </a>
+    </div>
+
+    <div class="hero-meta">
+      <div class="metric">
+        <div class="metric-value">1 день</div>
+        <div class="metric-label">от договора до первого платежа</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">₽ → USDT</div>
+        <div class="metric-label">СБП на входе, кошелёк на выходе</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value"><span class="accent">до</span> транзакции</div>
+        <div class="metric-label">курс и комиссия на экране</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SAGA DIAGRAM: HOW IT WORKS ── -->
+<section class="saga-section" id="how">
+  <div class="wrap">
+    <div class="saga-head reveal">
+      <div class="eyebrow">Как работает</div>
+      <h2>Три шага. Видны оба конца.</h2>
+      <p class="lead" style="margin-top: 24px;">
+        Клиент платит рубли через СБП. Мы конвертируем по рыночному курсу, который вы видели до операции. Вы выводите USDT в свой кошелёк.
+      </p>
+    </div>
+
+    <div class="saga reveal" id="saga">
+      <div class="saga-node" data-step="0">
+        <span class="saga-node-dot"></span>
+        <div class="saga-node-num">01</div>
+        <div class="saga-node-label">Клиент</div>
+        <div class="saga-node-title">Оплата через СБП</div>
+        <div class="saga-node-amount mono" id="saga-amount-rub">12 400<span class="unit">₽</span></div>
+        <div class="saga-node-sub">QR или кнопка оплаты. Подтверждение — за 1–5 минут.</div>
+      </div>
+      <div class="saga-arrow" id="saga-arrow-1">
+        <span class="saga-arrow-tip"></span>
+      </div>
+      <div class="saga-node" data-step="1">
+        <span class="saga-node-dot"></span>
+        <div class="saga-node-num">02</div>
+        <div class="saga-node-label">X-Hub</div>
+        <div class="saga-node-title">Курс зафиксирован до операции</div>
+        <div class="saga-node-amount mono"><span id="saga-rate">92.40</span><span class="unit">₽/USDT</span></div>
+        <div class="saga-node-sub">Комиссия отдельной строкой. В кабинете — ₽-отчёт по каждой операции.</div>
+      </div>
+      <div class="saga-arrow" id="saga-arrow-2">
+        <span class="saga-arrow-tip"></span>
+      </div>
+      <div class="saga-node" data-step="2">
+        <span class="saga-node-dot"></span>
+        <div class="saga-node-num">03</div>
+        <div class="saga-node-label">Ваш кошелёк</div>
+        <div class="saga-node-title">USDT на TRC20</div>
+        <div class="saga-node-amount mono" id="saga-amount-usdt">132.50<span class="unit">USDT</span></div>
+        <div class="saga-node-sub">Вывод в любой кошелёк TRC20. В кабинете — кнопка, 1–2 часа в рабочее время.</div>
+      </div>
+    </div>
+
+    <div class="saga-legend reveal">
+      <span class="saga-legend-dot">Живой цикл</span>
+      <span>4–6 секунд · повторяется автоматически</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── PILLARS ── -->
+<section id="pillars">
+  <div class="wrap">
+    <div class="pillars-head reveal">
+      <div class="eyebrow">Принципы</div>
+      <h2>Что это значит на практике</h2>
+      <p class="lead" style="margin-top: 24px;">
+        Пять обещаний, которые можно проверить в кабинете. Не слоганы — операционные принципы продукта.
+      </p>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar reveal">
+        <div class="pillar-num">01</div>
+        <div class="pillar-title">Интеграция за день после договора</div>
+        <div class="pillar-body">
+          Подписали договор — дальше не месяцы писем и созвонов. Документация публичная, методы понятные. Наши инженеры отвечают в день обращения.
+        </div>
+        <div class="pillar-proof">
+          Публичные docs · Exchange API · тестовое окружение
+        </div>
+      </div>
+
+      <div class="pillar featured reveal">
+        <div class="pillar-num">02</div>
+        <div class="pillar-title">Курс и комиссия — до транзакции, а не после</div>
+        <div class="pillar-body">
+          Перед каждой операцией — курс, комиссия, итог в рублях и в USDT. Ничего не двигается в последний момент. Комиссия X-Hub — отдельной строкой.
+        </div>
+        <div class="pillar-proof">
+          ₽-only кабинет · подсветка комиссии · фиксация курса
+        </div>
+      </div>
+
+      <div class="pillar reveal">
+        <div class="pillar-num">03</div>
+        <div class="pillar-title">На витрине — только рубли. USDT — когда нужен вам</div>
+        <div class="pillar-body">
+          Клиент платит рублями. Вы видите рубли, отчёты в рублях, бухгалтерии проще. Когда нужно — выводите USDT в свой кошелёк.
+        </div>
+        <div class="pillar-proof">
+          ₽-отчёты · отдельная кнопка вывода · курс по каждой
+        </div>
+      </div>
+
+      <div class="pillar reveal">
+        <div class="pillar-num">04</div>
+        <div class="pillar-title">Работаем надёжно — и это видно</div>
+        <div class="pillar-body">
+          Продукт под ежедневной проверкой. История изменений публичная. Если сбой — вы узнаёте от нас, а не от своего клиента.
+        </div>
+        <div class="pillar-proof">
+          Changelog · статус сервисов · уведомления об инцидентах
+        </div>
+      </div>
+
+      <div class="pillar reveal">
+        <div class="pillar-num">05</div>
+        <div class="pillar-title">Юридическая защита для обменников</div>
+        <div class="pillar-body">
+          Лицензированный партнёр в СНГ подключается по договору. Это снижает риски по 172.3 и 174 УК РФ — не на словах, а через правовое поле партнёра.
+        </div>
+        <div class="pillar-proof">
+          1-pager на звонке · отдельная форма онбординга
+        </div>
+      </div>
+
+      <div class="pillar reveal">
+        <div class="pillar-num">06</div>
+        <div class="pillar-title">Одна ставка — все функции</div>
+        <div class="pillar-body">
+          Приём СБП, конвертация, выплаты USDT, кабинет, отчёты, поддержка — внутри одной комиссии. Скрытых сборов и «услуг менеджера» нет.
+        </div>
+        <div class="pillar-proof">
+          Одна строка в договоре · ставка подсвечена в кабинете
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CALCULATOR ── -->
+<section class="calc-section" id="pricing">
+  <div class="wrap">
+    <div class="calc-head reveal">
+      <div class="eyebrow">Тарифы</div>
+      <h2>Посчитайте свою ставку</h2>
+      <p class="lead" style="margin-top: 24px;">
+        Ставка согласуется под ваш оборот, категорию и направление. Ниже — диапазон по вашим параметрам. Точная цифра — на звонке.
+      </p>
+    </div>
+
+    <div class="calc reveal">
+      <!-- Input panel -->
+      <div class="calc-panel">
+        <div class="calc-field">
+          <div class="calc-field-label">Категория бизнеса</div>
+          <div class="calc-options" data-group="category">
+            <button class="calc-opt active" data-value="low">SaaS · B2B</button>
+            <button class="calc-opt" data-value="exchange">Обменник</button>
+            <button class="calc-opt" data-value="mid">VPN · курсы</button>
+            <button class="calc-opt" data-value="high">Игры · donate</button>
+          </div>
+        </div>
+
+        <div class="calc-field">
+          <div class="calc-field-label">Направление платежа</div>
+          <div class="calc-options" data-group="direction">
+            <button class="calc-opt active" data-value="rub-usdt">₽ → USDT</button>
+            <button class="calc-opt" data-value="usdt-rub">USDT → ₽</button>
+          </div>
+        </div>
+
+        <div class="calc-field">
+          <div class="calc-slider-wrap">
+            <div class="calc-slider-row">
+              <div class="calc-field-label">Оборот в месяц</div>
+              <div class="calc-slider-caption">₽</div>
+            </div>
+            <div class="calc-slider-row">
+              <div class="calc-slider-value mono" id="calc-volume-display">2 500 000 ₽</div>
+            </div>
+            <input type="range" min="0" max="100" value="35" step="1" class="calc-slider" id="calc-volume" />
+            <div class="calc-slider-row" style="color: var(--text-faint);">
+              <span class="mono" style="font-size: 11px; letter-spacing: 0.14em;">500 тыс</span>
+              <span class="mono" style="font-size: 11px; letter-spacing: 0.14em;">50 млн+</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result panel -->
+      <div class="calc-result">
+        <div class="calc-result-label">Ориентировочная ставка</div>
+        <div class="calc-result-rate mono">
+          <span id="calc-rate-min">2.8</span>
+          <span class="sep">—</span>
+          <span id="calc-rate-max">3.6</span>
+          <span class="unit">%</span>
+        </div>
+        <div class="calc-result-hint" id="calc-hint">
+          Ставка для категории SaaS · B2B. Крупный оборот снижает нижнюю границу. Точную цифру согласуем на звонке.
+        </div>
+        <div class="calc-result-breakdown">
+          <div class="calc-breakdown-cell">
+            <div class="calc-breakdown-label">Приём СБП</div>
+            <div class="calc-breakdown-value accent">включено</div>
+          </div>
+          <div class="calc-breakdown-cell">
+            <div class="calc-breakdown-label">Выплата USDT</div>
+            <div class="calc-breakdown-value accent">включено</div>
+          </div>
+          <div class="calc-breakdown-cell">
+            <div class="calc-breakdown-label">Кабинет и отчёты</div>
+            <div class="calc-breakdown-value accent">включено</div>
+          </div>
+          <div class="calc-breakdown-cell">
+            <div class="calc-breakdown-label">Поддержка</div>
+            <div class="calc-breakdown-value accent">включено</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-footnote reveal">
+      Калькулятор показывает ориентир, не публичный прайс-лист. Фактическая ставка фиксируется в договоре и зависит от категории, среднего чека и ожидаемого оборота. Для объёмов от 10 млн ₽ в месяц — заметная скидка, выделенный онбординг-менеджер, SLA.
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ── -->
+<section id="faq">
+  <div class="wrap">
+    <div class="faq-head reveal">
+      <div class="eyebrow">Частые вопросы</div>
+      <h2>То, что спрашивают до звонка</h2>
+    </div>
+
+    <div class="faq-list reveal">
+      <div class="faq-item">
+        <button class="faq-q">
+          <span class="faq-q-text">
+            <span class="faq-q-mark">Q.</span>
+            <span>По какому курсу вы пересчитываете рубли в USDT?</span>
+          </span>
+          <span class="faq-toggle">+</span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          По рыночному курсу на момент операции. Курс, комиссия X-Hub и итоговая сумма видны до того, как операция подтверждена. После операции — в кабинете и в отчёте, отдельными строками. Никаких «курсы Общество не устанавливает» в правилах.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span class="faq-q-text">
+            <span class="faq-q-mark">Q.</span>
+            <span>Подключались к похожим сервисам месяц. У вас как?</span>
+          </span>
+          <span class="faq-toggle">+</span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          После звонка и договора — интеграция за рабочий день. Документация публичная, тестовое окружение открывается сразу, методы понятные. Наши инженеры отвечают в день обращения. Первую неделю после запуска мы рядом в общем чате.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span class="faq-q-text">
+            <span class="faq-q-mark">Q.</span>
+            <span>Когда деньги фактически на кошельке?</span>
+          </span>
+          <span class="faq-toggle">+</span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          Подтверждение оплаты от клиента — за 1–5 минут. USDT на баланс — следующий рабочий день. Вывод с баланса в ваш кошелёк TRC20 — 1–2 часа в рабочее время. Все три события видны в кабинете по каждой операции.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span class="faq-q-text">
+            <span class="faq-q-mark">Q.</span>
+            <span>Мы обменник USDT↔₽. Как закрываются риски 172.3 и 174?</span>
+          </span>
+          <span class="faq-toggle">+</span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          Рубли клиентов проходят через лицензированного партнёра в СНГ с криптолицензией, не через ваш счёт. Вы получаете USDT как результат международного движения активов. Это снижает риски по 172.3 и 174 УК РФ на два порядка по оценке юристов партнёра. Финальное заключение по вашей конкретной схеме — ваш юрист. Схему и референсы показываем на звонке.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span class="faq-q-text">
+            <span class="faq-q-mark">Q.</span>
+            <span>Бухгалтер ругается, что у PSP непонятные отчёты. У вас лучше?</span>
+          </span>
+          <span class="faq-toggle">+</span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          В кабинете — отчёты в рублях. По каждой операции — сумма, курс на момент, комиссия X-Hub отдельной строкой. Выгрузка в CSV с BOM для Excel, период любой. Бухгалтер читает с первого взгляда, сверка закрывается без переписки.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span class="faq-q-text">
+            <span class="faq-q-mark">Q.</span>
+            <span>Можно попробовать без денег и договора?</span>
+          </span>
+          <span class="faq-toggle">+</span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          На первом звонке мы показываем кабинет живьём — реальные транзакции, отчёты, путь клиента. Тестовое окружение открываем после договора, вместе с live-ключами. Это осознанный выбор: мы не запускаем людей в песочницу без разговора — понимаем, что за бизнес, чем можем помочь.
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FINAL CTA ── -->
+<section class="final" id="cta">
+  <div class="aperture"></div>
+  <div class="wrap final-inner reveal">
+    <div class="eyebrow">Следующий шаг</div>
+    <h2>Пятнадцать минут — и вы знаете, подходим мы или нет.</h2>
+    <p class="final-sub">
+      Звонок на 15 минут. Рассказываем, что у вас за бизнес и какой у нас ответ — прямо сейчас. Подходит — отправляем договор. Не подходит — говорим честно.
+    </p>
+
+    <div class="final-cta">
+      <a href="mailto:hello@x-hub.online?subject=Обсудить%20подключение" class="btn btn-primary">
+        Обсудить подключение
+        <span class="arrow mono">→</span>
+      </a>
+      <a href="https://docs.x-hub.online" class="btn btn-ghost" target="_blank" rel="noopener">
+        Посмотреть документацию
+      </a>
+    </div>
+
+    <div class="final-info">
+      <div class="final-info-item">
+        <div class="final-info-label">Кабинет</div>
+        <div class="final-info-value mono">
+          <a href="https://app.x-hub.online">app.x-hub.online</a>
+        </div>
+      </div>
+      <div class="final-info-item">
+        <div class="final-info-label">Документация</div>
+        <div class="final-info-value mono">
+          <a href="https://docs.x-hub.online">docs.x-hub.online</a>
+        </div>
+      </div>
+      <div class="final-info-item">
+        <div class="final-info-label">Почта</div>
+        <div class="final-info-value mono">
+          <a href="mailto:hello@x-hub.online">hello@x-hub.online</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="wrap ftr-inner">
+    <div>© 2026 X-HUB · КАЖДЫЙ РУБЛЬ НА ВИДУ</div>
+    <div class="ftr-links">
+      <a href="#top">Наверх</a>
+      <a href="https://docs.x-hub.online" target="_blank" rel="noopener">Docs</a>
+      <a href="https://app.x-hub.online">Cabinet</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  /* ── Sticky nav shadow ── */
+  const nav = document.getElementById('nav-top');
+  const onScroll = () => {
+    if (window.scrollY > 20) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ── Reveal on scroll ── */
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+  /* ── SAGA diagram — living cycle ── */
+  const nodes = document.querySelectorAll('.saga-node');
+  const arrows = [document.getElementById('saga-arrow-1'), document.getElementById('saga-arrow-2')];
+  const rubEl = document.getElementById('saga-amount-rub');
+  const usdtEl = document.getElementById('saga-amount-usdt');
+  const rateEl = document.getElementById('saga-rate');
+
+  const formatRub = (n) => n.toLocaleString('ru-RU').replace(/,/g, ' ');
+
+  const scenarios = [
+    { rub: 12400,  rate: 92.40, usdt: 132.50 },
+    { rub: 45000,  rate: 92.65, usdt: 481.25 },
+    { rub: 8500,   rate: 92.15, usdt: 91.20  },
+    { rub: 127300, rate: 92.80, usdt: 1363.10 },
+    { rub: 3600,   rate: 92.50, usdt: 38.50  },
+  ];
+  let sIdx = 0;
+
+  function clearSaga() {
+    nodes.forEach((n) => n.classList.remove('active'));
+    arrows.forEach((a) => a.classList.remove('active'));
+  }
+
+  function runCycle() {
+    clearSaga();
+    const s = scenarios[sIdx % scenarios.length];
+    sIdx++;
+
+    // update numbers at start of cycle
+    rubEl.innerHTML = formatRub(s.rub) + '<span class="unit">₽</span>';
+    rateEl.textContent = s.rate.toFixed(2);
+    usdtEl.innerHTML = s.usdt.toFixed(2) + '<span class="unit">USDT</span>';
+
+    // step 0 — RUB in
+    setTimeout(() => { nodes[0].classList.add('active'); }, 200);
+    // arrow 1
+    setTimeout(() => { arrows[0].classList.add('active'); }, 1200);
+    // step 1 — X-Hub
+    setTimeout(() => { nodes[1].classList.add('active'); }, 2000);
+    // arrow 2
+    setTimeout(() => { arrows[1].classList.add('active'); }, 3000);
+    // step 2 — USDT out
+    setTimeout(() => { nodes[2].classList.add('active'); }, 3800);
+  }
+
+  // start after short delay, loop
+  setTimeout(runCycle, 500);
+  setInterval(runCycle, 5200);
+
+  /* ── Calculator ── */
+  const volumeSlider = document.getElementById('calc-volume');
+  const volumeDisplay = document.getElementById('calc-volume-display');
+  const rateMin = document.getElementById('calc-rate-min');
+  const rateMax = document.getElementById('calc-rate-max');
+  const hint = document.getElementById('calc-hint');
+
+  // category base rate ranges: [min, max] at low volume
+  const categories = {
+    low:      { name: 'SaaS · B2B',              base: [2.8, 3.6], descr: 'Ставка для категории SaaS · B2B. Крупный оборот снижает нижнюю границу.' },
+    exchange: { name: 'Обменник USDT↔₽',         base: [2.6, 3.4], descr: 'Категория обменников: settlement через лицензированного партнёра в СНГ, встроенный KYC.' },
+    mid:      { name: 'VPN · онлайн-курсы',      base: [3.4, 4.4], descr: 'Массовый B2C с подписками. Частый refund-флоу — закладывается в ставку.' },
+    high:     { name: 'Игры · donate · dating',  base: [4.2, 5.6], descr: 'Высокая доля возвратов. Возможно удержание части оборота до T+7 — обсуждаем индивидуально на звонке.' },
+  };
+
+  const directionAdj = {
+    'rub-usdt': 0,
+    'usdt-rub': -0.2,
+  };
+
+  // volume is 0..100 on slider; map to monthly RUB turnover
+  function volumeFromSlider(v) {
+    // log-ish scaling: 500 000 → 50 000 000
+    const min = 500000;
+    const max = 50000000;
+    const t = v / 100;
+    const val = min * Math.pow(max / min, t);
+    return Math.round(val);
+  }
+
+  function formatVolume(v) {
+    if (v >= 1000000) {
+      const m = v / 1000000;
+      return (m >= 10 ? m.toFixed(0) : m.toFixed(1)) + ' млн ₽';
+    }
+    return (v / 1000).toFixed(0) + ' тыс ₽';
+  }
+
+  // Higher volume = lower rate (discount)
+  function volumeDiscount(v) {
+    // v is RUB; discount ranges 0 → -0.8pp across the scale
+    const t = Math.min(1, Math.log10(v / 500000) / Math.log10(100)); // 0..1
+    return -0.8 * t;
+  }
+
+  const state = {
+    category: 'low',
+    direction: 'rub-usdt',
+    volume: volumeFromSlider(35),
+  };
+
+  function recalc() {
+    const c = categories[state.category];
+    const dAdj = directionAdj[state.direction];
+    const vAdj = volumeDiscount(state.volume);
+
+    let lo = c.base[0] + dAdj + vAdj;
+    let hi = c.base[1] + dAdj + vAdj;
+    // clamp
+    lo = Math.max(1.8, lo);
+    hi = Math.max(lo + 0.4, hi);
+
+    rateMin.textContent = lo.toFixed(1);
+    rateMax.textContent = hi.toFixed(1);
+
+    let volumeNote = '';
+    if (state.volume >= 10000000) {
+      volumeNote = ' Для объёмов от 10 млн ₽ в месяц — выделенный онбординг-менеджер и SLA.';
+    }
+
+    hint.textContent = c.descr + volumeNote + ' Точную цифру согласуем на звонке.';
+    volumeDisplay.textContent = formatVolume(state.volume);
+  }
+
+  // option clicks
+  document.querySelectorAll('.calc-options').forEach((group) => {
+    const key = group.dataset.group;
+    group.addEventListener('click', (e) => {
+      const btn = e.target.closest('.calc-opt');
+      if (!btn) return;
+      group.querySelectorAll('.calc-opt').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state[key] = btn.dataset.value;
+      recalc();
+    });
+  });
+
+  volumeSlider.addEventListener('input', (e) => {
+    state.volume = volumeFromSlider(parseFloat(e.target.value));
+    recalc();
+  });
+
+  recalc();
+
+  /* ── FAQ accordion ── */
+  document.querySelectorAll('.faq-item').forEach((item) => {
+    const q = item.querySelector('.faq-q');
+    q.addEventListener('click', () => {
+      const isOpen = item.classList.contains('open');
+      // close others
+      document.querySelectorAll('.faq-item.open').forEach((o) => {
+        if (o !== item) o.classList.remove('open');
+      });
+      item.classList.toggle('open', !isOpen);
+      item.querySelector('.faq-toggle').textContent = isOpen ? '+' : '+';
+    });
+  });
+
+  /* ── Smooth scroll offset for sticky nav ── */
+  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href');
+      if (id.length < 2) return;
+      const target = document.querySelector(id);
+      if (!target) return;
+      e.preventDefault();
+      const top = target.getBoundingClientRect().top + window.scrollY - 64;
+      window.scrollTo({ top, behavior: 'smooth' });
+    });
+  });
+})();
+</script>
+</body>
+</html>
